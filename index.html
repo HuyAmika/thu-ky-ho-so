@@ -70,6 +70,29 @@ header .toi{font-size:12px;font-weight:400;opacity:.85;margin-left:auto;white-sp
 .loi{color:var(--do);font-size:14px;min-height:18px}
 .chonTep{border:2px dashed var(--vien);border-radius:12px;padding:14px;text-align:center;color:var(--mo);cursor:pointer;display:block}
 .danhSachChon{font-size:13px;margin-top:6px}
+.nutPV{border:1px solid var(--xanh2);background:#eff6ff;color:var(--xanh);border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:600;margin-bottom:10px;width:100%}
+.hop.rong{max-width:760px;padding-top:0}
+.hop.rong h2{padding-top:16px}
+.dongHo{position:sticky;top:0;z-index:2;background:#0f172a;color:#fff;border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;margin-bottom:8px}
+.dongHo b{font-size:20px;font-variant-numeric:tabular-nums}.dongHo .nut{padding:6px 10px}.dongHo span{font-size:12px;opacity:.85;flex-basis:100%}
+.dongHo.sap{background:var(--cam)}.dongHo.qua{background:var(--do)}
+.diemTong{background:#f8fafc;border:1px solid var(--vien);border-radius:10px;padding:8px 12px;margin-bottom:6px}.diemTong b{font-size:22px}
+.muc{font-weight:700;color:var(--xanh);margin:16px 0 8px;border-bottom:2px solid #dbeafe;padding-bottom:4px}.muc small{font-weight:400;color:var(--mo)}
+.disc{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.disc button,.ketLuan button{border:1px solid var(--vien);background:#fff;border-radius:10px;padding:8px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.disc small{color:var(--mo);font-size:12px}.disc button.on,.ketLuan button.on{border-color:var(--xanh2);background:#eff6ff;box-shadow:0 0 0 2px var(--xanh2) inset}
+.cau{border:1px solid var(--vien);border-radius:12px;padding:10px;margin-bottom:8px}
+.cauHoi{display:flex;justify-content:space-between;gap:8px}.phut{color:var(--mo);white-space:nowrap}
+.goiY{font-size:12px;color:var(--mo);margin:4px 0}
+.cau textarea,.ba input{width:100%;border:1px solid var(--vien);border-radius:8px;padding:8px;margin-top:6px}
+.ba{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.dongCham{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.dongCham small{color:var(--mo);font-size:12px;flex:1;min-width:150px}
+.dongCham.qs{justify-content:space-between;border-bottom:1px solid var(--vien);padding:6px 0}
+.cham{display:inline-flex;gap:4px}.cham button{width:36px;height:36px;border-radius:8px;border:1px solid var(--vien);background:#fff;cursor:pointer;font-weight:600}
+.cham button.on{background:var(--xanh2);color:#fff;border-color:var(--xanh2)}
+.ketLuan{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.khoiPV{background:#eff6ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.8}
+.phieu .bang{border-collapse:collapse;width:100%;margin:8px 0;font-size:13px}.phieu .bang td,.phieu .bang th{border:1px solid var(--vien);padding:5px;vertical-align:top;text-align:left}
 </style>
 </head>
 <body>
@@ -111,6 +134,7 @@ header .toi{font-size:12px;font-weight:400;opacity:.85;margin-left:auto;white-sp
   </div>
 </header>
 <main>
+  <button class="nutPV" onclick="moPV()">🎤 Phỏng vấn ứng viên (phiếu 30 phút, chấm điểm)</button>
   <div class="chips" id="chips"></div>
   <div id="baoHan"></div>
   <div id="ds"></div>
@@ -246,7 +270,7 @@ function the(v) {
   return `<div class="the ${huy ? "daHuy" : ""}" onclick="xem('${v.id}')">
     <div><span class="so">${esc(v.soHieu)}</span> <span class="loai">· ${esc(loaiCua(v.loai).ten)} · ${ngayVN(v.ngay)}</span></div>${nhan}
     <div class="ty">${esc(v.trichYeu)}</div>
-    <div class="phu">${[v.doiTac, tien(v.soTien), v.tep.length ? "📎 " + v.tep.length + " tệp" : "⚠️ chưa có tệp", v.nguoiTao && v.nguoiTao[0] !== "(" ? "👤 " + v.nguoiTao : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`;
+    <div class="phu">${[v.doiTac, tien(v.soTien), v.phongVan && v.phongVan.diem ? "⭐ " + v.phongVan.diem + "/100" : "", v.tep.length ? "📎 " + v.tep.length + " tệp" : "⚠️ chưa có tệp", v.nguoiTao && v.nguoiTao[0] !== "(" ? "👤 " + v.nguoiTao : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`;
 }
 
 /* ---------- xem chi tiết ---------- */
@@ -266,7 +290,7 @@ function xem(id) {
       <div>Tình trạng</div><div>${esc(v.tinhTrang)}</div>
       ${v.ghiChu ? `<div>Ghi chú</div><div>${esc(v.ghiChu)}</div>` : ""}
     </div>
-    <div class="vet">🕓 Tạo bởi <b>${esc(v.nguoiTao || "chưa rõ")}</b>${gioVN(v.taoLuc) ? " lúc " + gioVN(v.taoLuc) : ""}${v.nguoiSua && v.suaLuc - v.taoLuc > 60000 ? `<br>✏️ Sửa lần cuối bởi <b>${esc(v.nguoiSua)}</b> lúc ${gioVN(v.suaLuc)}` : ""}</div>
+    ${khoiPV(v)}<div class="vet">🕓 Tạo bởi <b>${esc(v.nguoiTao || "chưa rõ")}</b>${gioVN(v.taoLuc) ? " lúc " + gioVN(v.taoLuc) : ""}${v.nguoiSua && v.suaLuc - v.taoLuc > 60000 ? `<br>✏️ Sửa lần cuối bởi <b>${esc(v.nguoiSua)}</b> lúc ${gioVN(v.suaLuc)}` : ""}</div>
     <div style="font-weight:600;margin-bottom:6px">Tệp đính kèm</div>
     <div id="dsTep">${v.tep.length ? v.tep.map(t => `<div class="tep">📄 <a href="https://drive.google.com/file/d/${esc(t.id)}/view" target="_blank">${esc(t.ten)}</a><small>${t.kb >= 1024 ? (t.kb / 1024).toFixed(1) + " MB" : t.kb + " KB"}${t.nguoi ? "<br>" + esc(t.nguoi) : ""}</small>${laQT() || cuaToi(t.email) ? `<button title="Bỏ tệp" onclick="boTep('${v.id}','${esc(t.id)}','${esc(t.ten).replace(/'/g, "")}')">🗑</button>` : ""}</div>`).join("") : `<div style="color:var(--mo);font-size:14px;margin-bottom:6px">Chưa có tệp — nên chụp/đính bản đã ký vào đây.</div>`}</div>
     <label class="chonTep">📎 Thêm tệp (Word, PDF, ảnh chụp…)<input type="file" multiple hidden onchange="themTep('${v.id}',this.files)"></label>
@@ -308,14 +332,14 @@ function themTep(id, files) { guiTep(id, [...files]).then(() => xem(id)).catch(e
 
 /* ---------- tạo / sửa ---------- */
 function moTao() { veForm(null); }
-function moSua(id) { dong("lopXem"); veForm(D.ds.find(x => x.id === id)); }
+function moSua(id) { const v = D.ds.find(x => x.id === id); if (v.loai === "UV") return moPV(v); dong("lopXem"); veForm(v); }
 function veForm(v) {
   const moi = !v; v = v || { loai: LOC.loai || (D.loai.find(l => l.dangDung) || {}).ma, ngay: homNay(), nguoiKy: D.nguoiKy, phuTrach: D.toi && D.toi.vaiTro !== "Quản trị" ? D.toi.ten : "", tinhTrang: "Đã ký / ban hành", tep: [] };
   $("hopForm").innerHTML = `<h2><span>${moi ? "Lấy số văn bản mới" : "Sửa " + esc(v.soHieu)}</span><button class="x" onclick="dong('lopForm')">×</button></h2>
     ${moi ? `<label class="dong"><span>Loại văn bản</span><select id="fLoai" onchange="doiLoai()">${D.loai.filter(l => l.dangDung).map(l => `<option value="${l.ma}" ${l.ma === v.loai ? "selected" : ""}>${esc(l.ten)}</option>`).join("")}</select></label>` : ""}
     <div class="hai"><label class="dong"><span>Ngày văn bản</span><input id="fNgay" type="date" value="${v.ngay}" onchange="doiLoai()"></label>
     <label class="dong"><span>Tình trạng</span><select id="fTT">${D.tinhTrang.map(t => `<option ${t === v.tinhTrang ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
-    ${moi ? `<div class="soDuKien" id="soDK"></div>` : ""}
+    ${moi ? `<div class="bao" id="goiPV" style="display:none" onclick="moPV()">🎤 Phỏng vấn ứng viên? <b>Bấm đây mở phiếu phỏng vấn có chấm điểm</b></div><div class="soDuKien" id="soDK"></div>` : ""}
     <label class="dong"><span>Trích yếu / nội dung *</span><input id="fTY" value="${esc(v.trichYeu || "")}" placeholder="VD: Hợp đồng dán phim cách nhiệt xe 18A-123.45"></label>
     <label class="dong"><span id="nhanDT">Đối tác / người liên quan</span><input id="fDT" value="${esc(v.doiTac || "")}" placeholder="Tên công ty, cơ quan hoặc người"></label>
     <div class="hai"><label class="dong"><span>Người ký</span><input id="fNK" value="${esc(v.nguoiKy || "")}"></label>
@@ -336,6 +360,7 @@ function doiLoai(maCo) {
   $("dongTien").style.display = l.coTien ? "" : "none";
   $("dongHan").style.display = l.coHan ? "" : "none";
   $("nhanDT").textContent = ma === "UV" ? "Họ tên ứng viên – vị trí ứng tuyển" : ma === "CVDEN" ? "Nơi gửi đến (và số gốc của họ)" : ma === "GGT" ? "Người được giới thiệu – nơi đến" : "Đối tác / người liên quan";
+  if ($("goiPV")) $("goiPV").style.display = ma === "UV" ? "" : "none";
   if (!$("soDK")) return;
   const ngay = $("fNgay").value || homNay(), nam = ngay.slice(0, 4), tay = parseInt(($("fSoTay") || {}).value, 10);
   const so = tay > 0 ? tay : D.ds.filter(v => v.nam === nam && v.loai === ma).reduce((m, v) => Math.max(m, v.so), 0) + 1;
@@ -356,9 +381,177 @@ async function luu(id) {
     xem(v.id);
   } catch (e) { $("loiForm").textContent = e.message; nut.disabled = false; nut.textContent = id ? "Lưu thay đổi" : "Cấp số & lưu"; }
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape") { dong("lopForm"); dong("lopXem"); } });
-["lopForm", "lopXem"].forEach(id => $(id).addEventListener("click", e => { if (e.target.id === id) dong(id); }));
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("hopForm").classList.contains("rong")) dongPV(); else dong("lopForm"); dong("lopXem"); } });
+["lopForm", "lopXem"].forEach(id => $(id).addEventListener("click", e => { if (e.target.id === id && !(id === "lopForm" && $("hopForm").classList.contains("rong"))) dong(id); }));
 document.addEventListener("visibilitychange", () => { if (!document.hidden && MA) taiLai(); });
+
+/* ---------- phiếu phỏng vấn ứng viên (loại UV) ---------- */
+const DISC = {
+  D: ["D – Thủ lĩnh", "Quyết đoán, thích kết quả, nhanh, thẳng", "Trưởng nhóm, chốt sale khó"],
+  I: ["I – Truyền cảm hứng", "Cởi mở, nói chuyện giỏi, nhiều năng lượng", "Tư vấn bán hàng, marketing, lễ tân"],
+  S: ["S – Kiên định", "Điềm tĩnh, chu đáo, trung thành, làm việc đều", "Chăm sóc khách, kỹ thuật viên, kho"],
+  C: ["C – Kỹ lưỡng", "Cẩn thận, chính xác, theo quy trình", "Kỹ thuật dán phim/PPF, kế toán, kiểm tra chất lượng"]
+};
+// [mã, câu hỏi, gợi ý hỏi thêm, tiêu chí điểm 5, phút, trọng số]
+const CAU = [
+  ["dongLuc", "Tại sao bạn xin vào công việc này?", "Vì sao chọn AMIKA mà không chỗ khác? Điều gì quan trọng nhất với bạn ở chỗ làm?", "Lý do rõ, gắn với nghề/khách hàng, không chỉ vì lương", 3, 2],
+  ["bietAmika", "Bạn đã biết gì về AMIKA chưa?", "Biết qua đâu? Đã xem fanpage/web chưa? Biết AMIKA làm những dịch vụ gì?", "Đã tìm hiểu trước, nói đúng dịch vụ, cơ sở", 3, 1],
+  ["baTu", "Kể 3 từ mà bạn tâm đắc nhất về AMIKA", "Vì sao chọn từ đó?", "3 từ có ý nghĩa và giải thích được", 2, 1],
+  ["kinhNghiem", "Kinh nghiệm công việc trong quá khứ", "Làm ở đâu, bao lâu, việc chính, kết quả cụ thể? Vì sao nghỉ?", "Có kết quả cụ thể bằng số, lý do nghỉ hợp lý", 5, 2],
+  ["soThich", "Bạn có sở thích gì?", "Dành thời gian rảnh làm gì?", "Sở thích lành mạnh, có chiều sâu", 2, 0.5],
+  ["theThao", "Bạn có chơi thể thao không?", "Môn gì, bao lâu một lần, đã duy trì bao lâu?", "Duy trì đều đặn (thể hiện kỷ luật, sức khoẻ)", 1, 0.5],
+  ["khoaHoc", "Có tham gia các khoá học ngoài trường học không?", "Học gì, tự bỏ tiền hay công ty cử, áp dụng được gì?", "Chủ động tự học, áp dụng được vào việc", 2, 1],
+  ["tinhHuong", "Tình huống: khách nói «bên kia rẻ hơn» hoặc phàn nàn xe làm chưa đẹp — bạn xử lý thế nào?", "Nói cụ thể bạn sẽ nói câu gì đầu tiên.", "Bình tĩnh, lắng nghe, hỏi lại, đưa giải pháp, không đổ lỗi", 4, 2],
+  ["diemManh", "Điểm mạnh và điểm cần cải thiện của bạn?", "Cho 1 ví dụ thật cho điểm mạnh.", "Tự nhận thức đúng, có ví dụ, đang cải thiện điểm yếu", 2, 1],
+  ["mucTieu", "Mục tiêu 1–3 năm tới? Muốn gắn bó bao lâu?", "Muốn lên vị trí gì? Thu nhập mong muốn sau 1 năm?", "Mục tiêu rõ, khớp lộ trình ở AMIKA, muốn gắn bó", 2, 1.5],
+  ["dieuKien", "Làm được thứ 7, chủ nhật, tăng ca mùa cao điểm không? Nhà cách cơ sở bao xa? Có bằng lái ô tô?", "", "Đáp ứng đủ điều kiện làm việc", 1, 1]
+];
+const QUAN_SAT = [["tacPhong", "Tác phong, đúng giờ, trang phục", 1], ["giaoTiep", "Giao tiếp, diễn đạt rõ ràng", 1.5], ["thaiDo", "Thái độ, năng lượng, cầu tiến", 2]];
+const VI_TRI = ["Tư vấn bán hàng", "Kỹ thuật viên / thợ dán phim, PPF", "Kỹ thuật viên lắp đặt phụ kiện", "Chăm sóc khách hàng", "Marketing / nội dung", "Kế toán / hành chính", "Quản lý cơ sở"];
+const KET_LUAN = ["Nhận thử việc", "Hẹn vòng 2", "Lưu hồ sơ dự phòng", "Không nhận"];
+let PV = null, PV_ID = "", PV_GIO = null, PV_LUU = null;
+
+function tinhDiem(p) {
+  let tong = 0, tran = 0, da = 0;
+  CAU.map(c => [c[0], c[5]]).concat(QUAN_SAT.map(q => [q[0], q[2]])).forEach(([k, w]) => { const d = +p["d_" + k] || 0; if (d) { tong += d * w; tran += 5 * w; da++; } });
+  const diem = tran ? Math.round(tong / tran * 100) : 0;
+  return { diem, da, het: CAU.length + QUAN_SAT.length, xepLoai: !da ? "" : diem >= 80 ? "Rất phù hợp – nên nhận" : diem >= 65 ? "Phù hợp – nhận thử việc" : diem >= 50 ? "Cân nhắc – hẹn vòng 2" : "Chưa phù hợp" };
+}
+const mauDiem = d => d >= 80 ? "var(--la)" : d >= 65 ? "var(--xanh2)" : d >= 50 ? "var(--cam)" : "var(--do)";
+function nutDiem(k) { const d = +PV["d_" + k] || 0; return `<span class="cham" data-k="${k}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" class="${n === d ? "on" : ""}">${n}</button>`).join("")}</span>`; }
+const o = (f, nhan, kieu, them) => `<label class="dong"><span>${nhan}</span><input data-f="${f}" type="${kieu || "text"}" value="${esc(PV[f] || "")}" ${them || ""}></label>`;
+
+function moPV(v) {
+  dong("lopXem"); dong("lopForm");
+  PV_ID = v ? v.id : "";
+  const nhap = !v && LS.get("pv_nhap", null);
+  if (v) PV = Object.assign({}, v.phongVan || { hoTen: (v.doiTac || "").split(" – ")[0], viTri: (v.doiTac || "").split(" – ")[1] || "" });
+  else if (nhap && nhap.hoTen && confirm("Có phiếu phỏng vấn đang làm dở của «" + nhap.hoTen + "». Mở lại tiếp?")) PV = nhap;
+  else PV = { ngayPV: homNay(), nguoiPV: TOI().ten || D.nguoiKy || "", baTu: ["", "", ""] };
+  if (!Array.isArray(PV.baTu)) PV.baTu = ["", "", ""];
+  let phut = 1;
+  $("hopForm").classList.add("rong");
+  $("hopForm").innerHTML = `<h2><span>🎤 ${v ? "Phiếu phỏng vấn " + esc(v.soHieu) : "Phỏng vấn ứng viên"}</span><button class="x" onclick="dongPV()">×</button></h2>
+    <div class="dongHo" id="dongHo"><b id="gio">00:00</b> / 30:00 <button type="button" class="nut" id="nutGio" onclick="batGio()">▶ Bắt đầu</button><span id="dangHoi"></span></div>
+    <div class="diemTong" id="diemTong"></div>
+    <div class="muc">1. Thông tin ứng viên</div>
+    ${o("hoTen", "Họ và tên *")}
+    <div class="hai">${o("ngaySinh", "Ngày tháng năm sinh", "date")}<label class="dong"><span>Giới tính</span><select data-f="gioiTinh">${["", "Nam", "Nữ", "Khác"].map(g => `<option ${g === PV.gioiTinh ? "selected" : ""}>${g}</option>`).join("")}</select></label></div>
+    <div class="hai">${o("sdt", "Số điện thoại", "tel", 'inputmode="tel"')}<label class="dong"><span>Vị trí ứng tuyển</span><input data-f="viTri" list="dsViTri" value="${esc(PV.viTri || "")}"></label></div>
+    <datalist id="dsViTri">${VI_TRI.map(x => `<option>${x}</option>`).join("")}</datalist>
+    <div class="hai">${o("hocVan", "Học vấn / chuyên ngành")}${o("luong", "Mức lương mong muốn")}</div>
+    <div class="hai">${o("ngayDiLam", "Ngày có thể đi làm", "date")}${o("nguoiPV", "Người phỏng vấn")}</div>
+    ${o("ngayPV", "Ngày phỏng vấn", "date")}
+    <div class="muc">2. Nhóm tính cách DISC <small>(phút ${phut}–${phut += 1})</small></div>
+    <div class="disc">${Object.keys(DISC).map(k => `<button type="button" data-disc="${k}" class="${PV.disc === k ? "on" : ""}"><b>${DISC[k][0]}</b><small>${DISC[k][1]}</small><small>Hợp: ${DISC[k][2]}</small></button>`).join("")}</div>
+    <div class="hai"><label class="dong"><span>Nhóm phụ (nếu có)</span><select data-f="discPhu">${["", "D", "I", "S", "C"].map(g => `<option ${g === PV.discPhu ? "selected" : ""}>${g}</option>`).join("")}</select></label>${o("ghiDisc", "Dấu hiệu quan sát được")}</div>
+    <div class="muc">3. Câu hỏi phỏng vấn</div>
+    ${CAU.map((c, i) => { const tu = phut; phut += c[4]; return `<div class="cau" id="cau_${c[0]}"><div class="cauHoi"><b>${i + 1}. ${c[1]}</b><small class="phut">phút ${tu}–${phut}</small></div>
+      ${c[2] ? `<div class="goiY">Hỏi thêm: ${c[2]}</div>` : ""}
+      ${c[0] === "baTu" ? `<div class="ba">${[0, 1, 2].map(j => `<input data-ba="${j}" placeholder="Từ ${j + 1}" value="${esc(PV.baTu[j] || "")}">`).join("")}</div>` : ""}
+      <textarea data-f="tl_${c[0]}" rows="2" placeholder="Ghi nhanh câu trả lời…">${esc(PV["tl_" + c[0]] || "")}</textarea>
+      <div class="dongCham">${nutDiem(c[0])}<small>5 điểm = ${c[3]}</small></div></div>`; }).join("")}
+    <div class="muc">4. Quan sát chung <small>(chấm trong suốt buổi)</small></div>
+    ${QUAN_SAT.map(q => `<div class="dongCham qs"><span>${q[1]}</span>${nutDiem(q[0])}</div>`).join("")}
+    <div class="muc">5. Ứng viên hỏi lại & kết luận <small>(phút ${phut}–30)</small></div>
+    <label class="dong"><span>Ứng viên hỏi gì?</span><textarea data-f="ungVienHoi" rows="2">${esc(PV.ungVienHoi || "")}</textarea></label>
+    <div class="ketLuan">${KET_LUAN.map(k => `<button type="button" data-kl="${k}" class="${PV.ketLuan === k ? "on" : ""}">${k}</button>`).join("")}</div>
+    <div class="hai">${o("luongDeXuat", "Lương đề xuất")}${o("ngayBatDau", "Ngày bắt đầu (nếu nhận)", "date")}</div>
+    <label class="dong"><span>Nhận xét của người phỏng vấn</span><textarea data-f="nhanXet" rows="3">${esc(PV.nhanXet || "")}</textarea></label>
+    ${v ? "" : `<label class="chonTep">📎 Đính kèm CV / ảnh chụp hồ sơ (không bắt buộc)<input id="fTep" type="file" multiple hidden onchange="$('dsChon').textContent=[...this.files].map(f=>f.name).join(', ')"></label><div class="danhSachChon" id="dsChon"></div>`}
+    <div class="loi" id="loiForm"></div>
+    <div class="cacNut"><button class="nut chinh" id="nutLuu" onclick="luuPV()">${v ? "Lưu phiếu" : "Cấp số & lưu phiếu"}</button><button class="nut" onclick="dongPV()">Thôi</button></div>`;
+  const h = $("hopForm");
+  h.oninput = e => { const t = e.target; if (t.dataset.f) PV[t.dataset.f] = t.value; else if (t.dataset.ba) PV.baTu[+t.dataset.ba] = t.value; nhapPV(); };
+  h.onchange = h.oninput;
+  h.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const cham = b.closest(".cham");
+    if (cham) { const k = cham.dataset.k, n = +b.dataset.n; PV["d_" + k] = PV["d_" + k] === n ? 0 : n; cham.querySelectorAll("button").forEach(x => x.classList.toggle("on", +x.dataset.n === PV["d_" + k])); veDiem(); nhapPV(); }
+    else if (b.dataset.disc) { PV.disc = PV.disc === b.dataset.disc ? "" : b.dataset.disc; h.querySelectorAll("[data-disc]").forEach(x => x.classList.toggle("on", x.dataset.disc === PV.disc)); nhapPV(); }
+    else if (b.dataset.kl) { PV.ketLuan = PV.ketLuan === b.dataset.kl ? "" : b.dataset.kl; h.querySelectorAll("[data-kl]").forEach(x => x.classList.toggle("on", x.dataset.kl === PV.ketLuan)); nhapPV(); }
+  };
+  PV_GIO = { batDau: 0, daDung: (PV.thoiGian || 0) * 1000, h: 0 };
+  veGio(); veDiem();
+  $("lopForm").classList.add("mo");
+  if (!v) setTimeout(() => h.querySelector('[data-f="hoTen"]').focus(), 80);
+}
+function veDiem() {
+  const k = tinhDiem(PV);
+  $("diemTong").innerHTML = k.da ? `<b style="color:${mauDiem(k.diem)}">${k.diem}</b>/100 · ${k.xepLoai} <small>(đã chấm ${k.da}/${k.het} mục)</small>` : `<small>Bấm 1–5 dưới mỗi câu để chấm. Điểm tổng tự tính theo trọng số.</small>`;
+}
+function nhapPV() { if (PV_ID) return; clearTimeout(PV_LUU); PV_LUU = setTimeout(() => LS.set("pv_nhap", PV), 600); }
+function giayDung() { return PV_GIO.daDung + (PV_GIO.batDau ? Date.now() - PV_GIO.batDau : 0); }
+function veGio() {
+  const s = Math.floor(giayDung() / 1000), p = Math.floor(s / 60), el = $("gio"); if (!el) return;
+  el.textContent = String(p).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  $("dongHo").className = "dongHo" + (p >= 30 ? " qua" : p >= 25 ? " sap" : "");
+  let moc = 2, cau = "";
+  for (const c of CAU) { if (p < moc + c[4]) { cau = c[1]; break; } moc += c[4]; }
+  $("dangHoi").textContent = PV_GIO.batDau || PV_GIO.daDung ? (p >= 30 ? "⏰ Hết 30 phút – kết luận thôi" : p < 1 ? "Đang: chào hỏi, giới thiệu" : p < 2 ? "Đang: quan sát DISC" : cau ? "Nên đang hỏi: " + cau.slice(0, 48) + (cau.length > 48 ? "…" : "") : "Đang: ứng viên hỏi lại & kết luận") : "";
+}
+function batGio() {
+  if (PV_GIO.batDau) { PV_GIO.daDung = giayDung(); PV_GIO.batDau = 0; clearInterval(PV_GIO.h); $("nutGio").textContent = "▶ Tiếp tục"; }
+  else { PV_GIO.batDau = Date.now(); PV_GIO.h = setInterval(veGio, 1000); $("nutGio").textContent = "⏸ Tạm dừng"; }
+  veGio();
+}
+function dongPV() { if (PV_GIO) clearInterval(PV_GIO.h); $("hopForm").classList.remove("rong"); dong("lopForm"); }
+async function luuPV() {
+  if (!(PV.hoTen || "").trim()) { $("loiForm").textContent = "Ghi họ tên ứng viên."; return; }
+  const k = tinhDiem(PV);
+  PV.diem = k.diem; PV.xepLoai = k.xepLoai; PV.thoiGian = Math.round(giayDung() / 1000);
+  const cu = PV_ID ? D.ds.find(x => x.id === PV_ID) : null, viTri = (PV.viTri || "").trim();
+  const vb = { id: PV_ID || undefined, loai: "UV", ngay: PV.ngayPV || homNay(), tinhTrang: PV.ketLuan ? "Đã nhận" : "Nháp",
+    trichYeu: "Phỏng vấn " + PV.hoTen.trim() + (viTri ? " – " + viTri : ""), doiTac: PV.hoTen.trim() + (viTri ? " – " + viTri : ""),
+    nguoiKy: cu ? cu.nguoiKy : "", phuTrach: PV.nguoiPV || "", soTien: 0, hetHan: "",
+    ghiChu: [k.da ? "Điểm " + k.diem + "/100 – " + k.xepLoai : "", PV.disc ? "DISC " + PV.disc + (PV.discPhu || "") : "", PV.ketLuan ? "Kết luận: " + PV.ketLuan : ""].filter(Boolean).join(" · "),
+    phongVan: PV };
+  if (cu && cu.nam !== vb.ngay.slice(0, 4)) vb.ngay = cu.ngay;
+  const nut = $("nutLuu"); nut.disabled = true; nut.textContent = "Đang lưu…"; $("loiForm").textContent = "";
+  try {
+    const tep = $("fTep") ? [...$("fTep").files] : [];
+    const v = await goi("luuVanBan", vb); capNhat(v);
+    clearTimeout(PV_LUU); if (!PV_ID) LS.set("pv_nhap", null);
+    dongPV(); bao(PV_ID ? "Đã lưu phiếu" : "✅ Đã cấp số " + v.soHieu, 4000);
+    if (tep.length) await guiTep(v.id, tep);
+    xem(v.id);
+  } catch (e) { $("loiForm").textContent = e.message; nut.disabled = false; nut.textContent = PV_ID ? "Lưu phiếu" : "Cấp số & lưu phiếu"; }
+}
+function khoiPV(v) {
+  const p = v.phongVan; if (!p) return "";
+  const k = tinhDiem(p);
+  return `<div class="khoiPV"><div><b style="font-size:26px;color:${mauDiem(k.diem)}">${k.da ? k.diem : "–"}</b>/100 ${k.xepLoai ? "· " + esc(k.xepLoai) : ""}</div>
+    <div>${[p.disc ? "DISC: " + esc(p.disc + (p.discPhu || "")) : "", p.ketLuan ? "Kết luận: <b>" + esc(p.ketLuan) + "</b>" : "Chưa kết luận"].filter(Boolean).join(" · ")}</div>
+    <button class="nut" onclick="xemPhieu('${v.id}')">📋 Xem phiếu</button> <button class="nut" onclick="moPV(D.ds.find(x=>x.id==='${v.id}'))">✏️ Sửa phiếu</button></div>`;
+}
+function htmlPhieu(v) {
+  const p = v.phongVan || {}, k = tinhDiem(p), d = x => +p["d_" + x] ? p["d_" + x] + "/5" : "–", n = s => esc(s || "").replace(/\n/g, "<br>");
+  const tuoi = p.ngaySinh ? Math.floor((Date.now() - new Date(p.ngaySinh)) / 315576e5) : "";
+  return `<h3 style="margin:0">PHIẾU PHỎNG VẤN ỨNG VIÊN – ${esc(v.soHieu)}</h3>
+  <table class="bang"><tr><td>Họ và tên</td><td><b>${esc(p.hoTen)}</b></td><td>Ngày sinh</td><td>${ngayVN(p.ngaySinh)}${tuoi ? " (" + tuoi + " tuổi)" : ""}</td></tr>
+  <tr><td>Giới tính</td><td>${esc(p.gioiTinh)}</td><td>Điện thoại</td><td>${esc(p.sdt)}</td></tr>
+  <tr><td>Vị trí</td><td>${esc(p.viTri)}</td><td>Học vấn</td><td>${esc(p.hocVan)}</td></tr>
+  <tr><td>Lương mong muốn</td><td>${esc(p.luong)}</td><td>Có thể đi làm</td><td>${ngayVN(p.ngayDiLam)}</td></tr>
+  <tr><td>Người phỏng vấn</td><td>${esc(p.nguoiPV)}</td><td>Ngày PV / thời lượng</td><td>${ngayVN(p.ngayPV)}${p.thoiGian ? " · " + Math.round(p.thoiGian / 60) + " phút" : ""}</td></tr>
+  <tr><td>DISC</td><td colspan="3">${p.disc ? esc(DISC[p.disc][0]) + (p.discPhu ? " (phụ " + esc(p.discPhu) + ")" : "") : "–"} ${p.ghiDisc ? "– " + esc(p.ghiDisc) : ""}</td></tr></table>
+  <table class="bang"><tr><th>Câu hỏi</th><th>Trả lời</th><th>Điểm</th></tr>
+  ${CAU.map((c, i) => `<tr><td>${i + 1}. ${c[1]}</td><td>${c[0] === "baTu" ? "<b>" + (p.baTu || []).filter(Boolean).map(esc).join(" · ") + "</b><br>" : ""}${n(p["tl_" + c[0]])}</td><td>${d(c[0])}</td></tr>`).join("")}
+  ${QUAN_SAT.map(q => `<tr><td colspan="2">${q[1]}</td><td>${d(q[0])}</td></tr>`).join("")}</table>
+  <p><b>Tổng điểm: ${k.da ? k.diem + "/100 – " + k.xepLoai : "chưa chấm"}</b></p>
+  ${p.ungVienHoi ? `<p>Ứng viên hỏi: ${n(p.ungVienHoi)}</p>` : ""}
+  <p>Kết luận: <b>${esc(p.ketLuan || "chưa có")}</b>${p.luongDeXuat ? " · Lương đề xuất: " + esc(p.luongDeXuat) : ""}${p.ngayBatDau ? " · Bắt đầu: " + ngayVN(p.ngayBatDau) : ""}</p>
+  ${p.nhanXet ? `<p>Nhận xét: ${n(p.nhanXet)}</p>` : ""}`;
+}
+function xemPhieu(id) {
+  const v = D.ds.find(x => x.id === id);
+  $("hopXem").innerHTML = `<h2><span>📋 Phiếu phỏng vấn</span><button class="x" onclick="xem('${id}')">×</button></h2><div class="phieu">${htmlPhieu(v)}</div>
+    <div class="cacNut"><button class="nut" onclick="inPhieu('${id}')">🖨 In phiếu</button><button class="nut" onclick="xem('${id}')">← Quay lại</button></div>`;
+}
+function inPhieu(id) {
+  const w = window.open("", "_blank"); if (!w) { bao("Trình duyệt chặn cửa sổ in"); return; }
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Phiếu phỏng vấn</title><style>body{font-family:Arial;font-size:13px;margin:20px}.bang{border-collapse:collapse;width:100%;margin:10px 0}.bang td,.bang th{border:1px solid #999;padding:5px;vertical-align:top;text-align:left}.bang td:first-child{width:28%}</style><body>${htmlPhieu(D.ds.find(x => x.id === id))}<p style="margin-top:30px;display:flex;justify-content:space-between"><span>Người phỏng vấn</span><span>Giám đốc duyệt</span></p></body>`);
+  w.document.close(); setTimeout(() => w.print(), 300);
+}
 
 /* ---------- chế độ thử trên máy (không có link máy chủ) ---------- */
 function giaLap(fn, args) {
@@ -385,7 +578,7 @@ function giaLap(fn, args) {
         if (!v) { const l = L.find(x => x.ma === vb.loai), nam = vb.ngay.slice(0, 4); const so = vb.soTuChon ? +vb.soTuChon : db.filter(x => x.nam === nam && x.loai === l.ma).reduce((m, x) => Math.max(m, x.so), 0) + 1;
           if (db.some(x => x.nam === nam && x.loai === l.ma && x.so === so)) throw new Error("Số đã dùng");
           v = { id: "T" + Date.now(), nam, loai: l.ma, so, soHieu: l.mau.replace("{so}", String(so).padStart(2, "0")).replace("{nam}", nam), tep: [], taoLuc: Date.now(), nguoiTao: toi.ten, emailTao: toi.email }; db.push(v); }
-        Object.assign(v, { ngay: vb.ngay, trichYeu: vb.trichYeu, doiTac: vb.doiTac, nguoiKy: vb.nguoiKy, phuTrach: vb.phuTrach, soTien: +String(vb.soTien || 0).replace(/\D/g, ""), hetHan: vb.hetHan, ghiChu: vb.ghiChu, tinhTrang: vb.tinhTrang, suaLuc: Date.now(), nguoiSua: toi.ten });
+        Object.assign(v, { ngay: vb.ngay, trichYeu: vb.trichYeu, doiTac: vb.doiTac, nguoiKy: vb.nguoiKy, phuTrach: vb.phuTrach, soTien: +String(vb.soTien || 0).replace(/\D/g, ""), hetHan: vb.hetHan, ghiChu: vb.ghiChu, tinhTrang: vb.tinhTrang, suaLuc: Date.now(), nguoiSua: toi.ten }, vb.phongVan !== undefined ? { phongVan: vb.phongVan } : {});
         luuDb(); ok(v); return; }
       if (fn === "huyVanBan") { const v = db.find(x => x.id === args[0]); v.tinhTrang = "Đã huỷ"; v.ghiChu += " | Huỷ: " + args[1]; luuDb(); ok(v); return; }
       if (fn === "taiTepLen") { const v = db.find(x => x.id === args[0]); v.tep.push({ id: "t" + Date.now(), ten: args[1], kb: Math.ceil(args[3].length * .75 / 1024), nguoi: toi.ten, email: toi.email }); luuDb(); ok(v); return; }
