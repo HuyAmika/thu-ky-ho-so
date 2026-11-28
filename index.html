@@ -214,7 +214,7 @@ function gioVN(ms) { return ms > 1e12 ? new Date(ms).toLocaleString("vi-VN", { h
 function taiLai(tuKhoa) {
   const cache = LS.get("dl", null);
   if (cache && !tuKhoa && !D) { D = cache; hienChinh(); }
-  return goi("taiDuLieu").then(d => { D = d; LS.set("ma", MA); LS.set("dl", d); hienChinh(); })
+  return goi("taiDuLieu").then(d => { D = d; LS.set("ma", MA); LS.set("dl", d); hienChinh(); xuLyLinkCho(); })
     .catch(e => { if (e.message === "SAI_MA" || e.message === "HET_QUYEN") { const qt = $("buocQT").style.display !== "none" && tuKhoa;
         dangXuat(e.message === "HET_QUYEN" ? "Tài khoản này đã bị tắt quyền dùng. Liên hệ anh Huy." : ""); if (qt) { veBuoc("qt"); $("loiMa").textContent = "Sai mã, anh thử lại."; } }
       else if (D) bao("Chưa tải được dữ liệu mới: " + e.message, 4000); else hienKhoa(e.message); });
@@ -421,17 +421,19 @@ const mauDiem = d => d >= 80 ? "var(--la)" : d >= 65 ? "var(--xanh2)" : d >= 50 
 function nutDiem(k) { const d = +PV["d_" + k] || 0; return `<span class="cham" data-k="${k}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" class="${n === d ? "on" : ""}">${n}</button>`).join("")}</span>`; }
 const o = (f, nhan, kieu, them) => `<label class="dong"><span>${nhan}</span><input data-f="${f}" type="${kieu || "text"}" value="${esc(PV[f] || "")}" ${them || ""}></label>`;
 
-function moPV(v) {
+function moPV(v, pre) {
   dong("lopXem"); dong("lopForm");
   PV_ID = v ? v.id : "";
   const nhap = !v && LS.get("pv_nhap", null);
   if (v) PV = Object.assign({}, v.phongVan || { hoTen: (v.doiTac || "").split(" – ")[0], viTri: (v.doiTac || "").split(" – ")[1] || "" });
-  else if (nhap && nhap.hoTen && confirm("Có phiếu phỏng vấn đang làm dở của «" + nhap.hoTen + "». Mở lại tiếp?")) PV = nhap;
+  else if (pre) PV = Object.assign({ ngayPV: homNay(), nguoiPV: TOI().ten || D.nguoiKy || "", baTu: ["", "", ""] }, nhap && String(nhap.erp) === String(pre.erp) ? nhap : pre);
+  else if (nhap && nhap.hoTen && !nhap.erp && confirm("Có phiếu phỏng vấn đang làm dở của «" + nhap.hoTen + "». Mở lại tiếp?")) PV = nhap;
   else PV = { ngayPV: homNay(), nguoiPV: TOI().ten || D.nguoiKy || "", baTu: ["", "", ""] };
   if (!Array.isArray(PV.baTu)) PV.baTu = ["", "", ""];
   let phut = 1;
   $("hopForm").classList.add("rong");
   $("hopForm").innerHTML = `<h2><span>🎤 ${v ? "Phiếu phỏng vấn " + esc(v.soHieu) : "Phỏng vấn ứng viên"}</span><button class="x" onclick="dongPV()">×</button></h2>
+    ${PV.erp ? `<div class="bao">🔗 Ứng viên chuyển từ ERP${PV.vong > 1 ? " – vòng " + PV.vong : ""}. Phỏng vấn xong bấm lưu, rồi bấm <b>↩ Gửi kết quả về ERP</b>.</div>` : ""}
     <div class="dongHo" id="dongHo"><b id="gio">00:00</b> / 30:00 <button type="button" class="nut" id="nutGio" onclick="batGio()">▶ Bắt đầu</button><span id="dangHoi"></span></div>
     <div class="diemTong" id="diemTong"></div>
     <div class="muc">1. Thông tin ứng viên</div>
@@ -512,7 +514,7 @@ async function luuPV() {
     const tep = $("fTep") ? [...$("fTep").files] : [];
     const v = await goi("luuVanBan", vb); capNhat(v);
     clearTimeout(PV_LUU); if (!PV_ID) LS.set("pv_nhap", null);
-    dongPV(); bao(PV_ID ? "Đã lưu phiếu" : "✅ Đã cấp số " + v.soHieu, 4000);
+    dongPV(); bao((PV_ID ? "Đã lưu phiếu" : "✅ Đã cấp số " + v.soHieu) + (vb.phongVan.erp ? " – bấm ↩ Gửi kết quả về ERP" : ""), 5000);
     if (tep.length) await guiTep(v.id, tep);
     xem(v.id);
   } catch (e) { $("loiForm").textContent = e.message; nut.disabled = false; nut.textContent = PV_ID ? "Lưu phiếu" : "Cấp số & lưu phiếu"; }
@@ -522,7 +524,7 @@ function khoiPV(v) {
   const k = tinhDiem(p);
   return `<div class="khoiPV"><div><b style="font-size:26px;color:${mauDiem(k.diem)}">${k.da ? k.diem : "–"}</b>/100 ${k.xepLoai ? "· " + esc(k.xepLoai) : ""}</div>
     <div>${[p.disc ? "DISC: " + esc(p.disc + (p.discPhu || "")) : "", p.ketLuan ? "Kết luận: <b>" + esc(p.ketLuan) + "</b>" : "Chưa kết luận"].filter(Boolean).join(" · ")}</div>
-    <button class="nut" onclick="xemPhieu('${v.id}')">📋 Xem phiếu</button> <button class="nut" onclick="moPV(D.ds.find(x=>x.id==='${v.id}'))">✏️ Sửa phiếu</button></div>`;
+    ${p.erp ? `<button class="nut chinh" onclick="guiVeERP('${v.id}')">↩ Gửi kết quả về ERP</button> ` : ""}<button class="nut" onclick="xemPhieu('${v.id}')">📋 Xem phiếu</button> <button class="nut" onclick="moPV(D.ds.find(x=>x.id==='${v.id}'))">✏️ Sửa phiếu</button></div>`;
 }
 function htmlPhieu(v) {
   const p = v.phongVan || {}, k = tinhDiem(p), d = x => +p["d_" + x] ? p["d_" + x] + "/5" : "–", n = s => esc(s || "").replace(/\n/g, "<br>");
@@ -551,6 +553,35 @@ function inPhieu(id) {
   const w = window.open("", "_blank"); if (!w) { bao("Trình duyệt chặn cửa sổ in"); return; }
   w.document.write(`<!doctype html><meta charset="utf-8"><title>Phiếu phỏng vấn</title><style>body{font-family:Arial;font-size:13px;margin:20px}.bang{border-collapse:collapse;width:100%;margin:10px 0}.bang td,.bang th{border:1px solid #999;padding:5px;vertical-align:top;text-align:left}.bang td:first-child{width:28%}</style><body>${htmlPhieu(D.ds.find(x => x.id === id))}<p style="margin-top:30px;display:flex;justify-content:space-between"><span>Người phỏng vấn</span><span>Giám đốc duyệt</span></p></body>`);
   w.document.close(); setTimeout(() => w.print(), 300);
+}
+
+/* ---------- nối ERP (tuyển dụng) ---------- */
+// ERP mở trang này với #pv={ứng viên}; xong phỏng vấn bấm "Gửi kết quả về ERP" → mở ERP #/recruit?pv={kết quả}.
+// Địa chỉ ERP cố định ở đây (không lấy từ link) để link lạ không lấy được dữ liệu phỏng vấn.
+const ERP = "https://amika.tail3c7aba.ts.net";
+let LINK_CHO = null;
+(function () {
+  const h = location.hash;
+  if (/^#(pv|xem)=/.test(h)) { LINK_CHO = h; LS.set("link_cho", h); history.replaceState(null, "", location.pathname + location.search); }
+  else LINK_CHO = LS.get("link_cho", null);
+})();
+function xuLyLinkCho() {
+  if (!LINK_CHO || !D) return;
+  const h = LINK_CHO; LINK_CHO = null; LS.set("link_cho", null);
+  if (h.startsWith("#xem=")) { const id = decodeURIComponent(h.slice(5)); if (D.ds.some(v => v.id === id)) xem(id); else bao("Không thấy phiếu này (có thể bạn chưa tải lại).", 4000); return; }
+  let o; try { o = JSON.parse(decodeURIComponent(h.slice(4))); } catch (e) { bao("Link từ ERP bị hỏng", 4000); return; }
+  if (!o || !o.erp || !o.ten) return;
+  const co = D.ds.find(v => v.phongVan && String(v.phongVan.erp) === String(o.erp) && v.tinhTrang !== "Đã huỷ");
+  if (co && confirm("Ứng viên " + o.ten + " đã có phiếu phỏng vấn " + co.soHieu + ".\nBấm OK để mở phiếu đó, Huỷ để làm phiếu mới (vòng sau).")) return moPV(co);
+  moPV(null, { hoTen: o.ten, sdt: o.sdt || "", ngaySinh: /^\d{4}-\d{2}-\d{2}/.test(o.ns || "") ? o.ns.slice(0, 10) : "", gioiTinh: o.gt || "", viTri: o.vt || "", luong: o.luong || "", erp: o.erp, vong: o.vong || 1 });
+}
+function guiVeERP(id) {
+  const v = D.ds.find(x => x.id === id), p = v && v.phongVan; if (!p || !p.erp) return;
+  const k = tinhDiem(p);
+  const o = { erp: p.erp, id: v.id, soHieu: v.soHieu, diem: k.da ? k.diem : null, xepLoai: k.xepLoai, ketLuan: p.ketLuan || "", nguoiPV: p.nguoiPV || "", ngayPV: p.ngayPV || v.ngay,
+    disc: (p.disc || "") + (p.discPhu ? " (phụ " + p.discPhu + ")" : ""), luongDeXuat: p.luongDeXuat || "", ngayBatDau: p.ngayBatDau || "", nhanXet: (p.nhanXet || "").slice(0, 600) };
+  const w = window.open(ERP + "/#/recruit?pv=" + encodeURIComponent(JSON.stringify(o)), "_blank");
+  if (!w) bao("Trình duyệt chặn mở tab mới – cho phép cửa sổ bật lên rồi bấm lại.", 5000);
 }
 
 /* ---------- chế độ thử trên máy (không có link máy chủ) ---------- */
