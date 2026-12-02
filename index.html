@@ -92,6 +92,12 @@ header .toi{font-size:12px;font-weight:400;opacity:.85;margin-left:auto;white-sp
 .cham button.on{background:var(--xanh2);color:#fff;border-color:var(--xanh2)}
 .ketLuan{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 .khoiPV{background:#eff6ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.8}
+header.cs3{background:#0f5132}
+.coSo{display:flex;gap:6px;margin-top:10px}
+.coSo button{flex:1;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:10px;padding:8px 6px;cursor:pointer;font-weight:600}
+.coSo button.on{background:#fff;color:var(--xanh)}
+header.cs3 .coSo button.on{color:#0f5132}
+.nhanCS{display:inline-block;background:#dcfce7;color:#0f5132;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600}
 .phieu .bang{border-collapse:collapse;width:100%;margin:8px 0;font-size:13px}.phieu .bang td,.phieu .bang th{border:1px solid var(--vien);padding:5px;vertical-align:top;text-align:left}
 </style>
 </head>
@@ -127,7 +133,8 @@ header .toi{font-size:12px;font-weight:400;opacity:.85;margin-left:auto;white-sp
 
 <div id="manChinh" style="display:none">
 <header>
-  <h1>📁 Thư ký hồ sơ AMIKA <span class="toi" id="toi"></span></h1>
+  <h1>📁 <span id="tieuDe">Thư ký hồ sơ AMIKA</span> <span class="toi" id="toi"></span></h1>
+  <div class="coSo" id="chonCoSo" style="display:none"></div>
   <div class="hang">
     <input id="oTim" type="search" placeholder="Tìm số, tên công ty, nội dung, người…" oninput="ve()">
     <select id="oNam" onchange="ve()"></select>
@@ -140,7 +147,7 @@ header .toi{font-size:12px;font-weight:400;opacity:.85;margin-left:auto;white-sp
   <div id="ds"></div>
   <div class="chan" id="chan"></div>
 </main>
-<button class="nutLay" onclick="moTao()">＋ Lấy số mới</button>
+<button class="nutLay" id="nutLay" onclick="moTao()">＋ Lấy số mới</button>
 </div>
 
 <div class="phu-lop" id="lopForm"><div class="hop" id="hopForm"></div></div>
@@ -153,6 +160,13 @@ const API = "https://script.google.com/macros/s/AKfycbw7guiwEzCEx3DZOP6omyvIFmQS
 const THU = !/^https:\/\//.test(API);
 const LS={get(k,f){try{const v=localStorage.getItem("tk_"+k);return v?JSON.parse(v):f}catch(e){return f}},set(k,v){try{if(v==null)localStorage.removeItem("tk_"+k);else localStorage.setItem("tk_"+k,JSON.stringify(v))}catch(e){}}};
 let MA = LS.get("ma", ""), D = null, LOC = { loai: "" , han: false, toi: false };
+// Hai sổ riêng: CS12 (cơ sở 1 & 2 Nam Định) và CS3 (Hải Hậu). Mỗi người chỉ thấy cơ sở được giao; anh Huy chuyển qua lại.
+let COSO = LS.get("coSo", "CS12");
+const dsCoSo = () => (D && D.coSo && D.coSo.length ? D.coSo : [{ ma: "CS12", ten: "Cơ sở 1 & 2 (Nam Định)", ngan: "CS1&2", duoi: "" }]);
+const csHienTai = () => dsCoSo().find(c => c.ma === COSO) || dsCoSo()[0];
+const csCua = v => (v && v.coSo) || "CS12";
+const dsCS = () => D.ds.filter(v => csCua(v) === COSO);
+function chonCoSo(ma) { COSO = ma; LS.set("coSo", ma); LOC = { loai: "", han: false, toi: false }; hienChinh(); window.scrollTo(0, 0); }
 
 function goiMay(fn, args) {
   if (THU) return giaLap(fn, args);
@@ -222,6 +236,14 @@ function taiLai(tuKhoa) {
 function hienChinh() {
   $("manKhoa").style.display = "none"; $("manChinh").style.display = "block";
   $("toi").textContent = D.toi ? "👤 " + (D.toi.ten || D.toi.email) : "";
+  if (!dsCoSo().some(c => c.ma === COSO)) COSO = dsCoSo()[0].ma;
+  const cs = csHienTai(), nhieu = dsCoSo().length > 1;
+  document.querySelector("header").classList.toggle("cs3", COSO === "CS3");
+  $("tieuDe").textContent = COSO === "CS3" ? "Hồ sơ CS3 Hải Hậu" : "Thư ký hồ sơ AMIKA" + (nhieu ? " · CS1&2" : "");
+  $("chonCoSo").style.display = nhieu ? "" : "none";
+  $("chonCoSo").innerHTML = nhieu ? dsCoSo().map(c => `<button class="${c.ma === COSO ? "on" : ""}" onclick="chonCoSo('${c.ma}')">${c.ma === "CS3" ? "🏠" : "🏢"} ${esc(c.ten)}<br><small style="font-weight:400">${D.ds.filter(v => csCua(v) === c.ma).length} hồ sơ</small></button>`).join("") : "";
+  $("nutLay").textContent = COSO === "CS3" ? "＋ Lấy số CS3" : "＋ Lấy số mới";
+  document.title = COSO === "CS3" ? "Hồ sơ CS3 Hải Hậu" : "Thư ký hồ sơ AMIKA";
   const nam = new Set(D.ds.map(v => v.nam)); nam.add(homNay().slice(0, 4));
   const cu = $("oNam").value;
   $("oNam").innerHTML = '<option value="">Mọi năm</option>' + [...nam].sort().reverse().map(n => `<option>${n}</option>`).join("");
@@ -234,13 +256,13 @@ function hienChinh() {
 function ve() {
   if (!D) return;
   const nam = $("oNam").value, tim = boDau($("oTim").value.trim());
-  let ds = D.ds.filter(v => !nam || v.nam === nam);
+  let ds = dsCS().filter(v => !nam || v.nam === nam);
   const dem = {}; ds.forEach(v => dem[v.loai] = (dem[v.loai] || 0) + 1);
   const soCuaToi = ds.filter(v => cuaToi(v.emailTao)).length;
   $("chips").innerHTML = `<span class="chip ${!LOC.loai && !LOC.han && !LOC.toi ? "on" : ""}" onclick="chonLoai('')">Tất cả<b>${ds.length}</b></span>` +
     (TOI().email ? `<span class="chip ${LOC.toi ? "on" : ""}" onclick="LOC.toi=!LOC.toi;LOC.han=false;ve()">👤 Tôi tạo<b>${soCuaToi}</b></span>` : "") +
     D.loai.filter(l => l.dangDung || dem[l.ma]).map(l => `<span class="chip ${LOC.loai === l.ma ? "on" : ""}" onclick="chonLoai('${l.ma}')">${esc(l.ten)}<b>${dem[l.ma] || 0}</b></span>`).join("");
-  const sapHan = D.ds.filter(v => v.hetHan && v.tinhTrang !== "Đã huỷ" && v.tinhTrang !== "Hết hiệu lực" && conNgay(v.hetHan) <= (D.nhacTruoc || 30));
+  const sapHan = dsCS().filter(v => v.hetHan && v.tinhTrang !== "Đã huỷ" && v.tinhTrang !== "Hết hiệu lực" && conNgay(v.hetHan) <= (D.nhacTruoc || 30));
   $("baoHan").innerHTML = sapHan.length ? `<div class="bao" onclick="LOC.han=!LOC.han;LOC.loai='';ve()">⏰ <b>${sapHan.length}</b> văn bản sắp hết hạn / quá hạn — ${LOC.han ? "bấm để xem tất cả" : "bấm để xem"}</div>` : "";
   if (LOC.han) ds = sapHan.slice().sort((a, b) => a.hetHan < b.hetHan ? -1 : 1);
   else {
@@ -250,13 +272,13 @@ function ve() {
   }
   if (tim) {
     const tu = tim.split(/\s+/);
-    ds = (LOC.han ? ds : D.ds.filter(v => (!nam || v.nam === nam) && (!LOC.loai || v.loai === LOC.loai) && (!LOC.toi || cuaToi(v.emailTao))))
+    ds = (LOC.han ? ds : dsCS().filter(v => (!nam || v.nam === nam) && (!LOC.loai || v.loai === LOC.loai) && (!LOC.toi || cuaToi(v.emailTao))))
       .filter(v => { const s = boDau([v.soHieu, v.trichYeu, v.doiTac, v.nguoiKy, v.phuTrach, v.ghiChu, v.nguoiTao, v.nguoiSua, loaiCua(v.loai).ten, ngayVN(v.ngay), v.tep.map(t => t.ten).join(" ")].join(" ")); return tu.every(x => s.includes(x)); })
       .sort((a, b) => b.ngay.localeCompare(a.ngay));
   }
-  $("ds").innerHTML = ds.length ? ds.map(the).join("") : `<div class="trong">${D.ds.length ? "Không thấy văn bản nào khớp." : "Chưa có văn bản nào.<br>Bấm <b>＋ Lấy số mới</b> để bắt đầu."}</div>`;
+  $("ds").innerHTML = ds.length ? ds.map(the).join("") : `<div class="trong">${dsCS().length ? "Không thấy văn bản nào khớp." : (COSO === "CS3" ? "Sổ hồ sơ CS3 Hải Hậu chưa có văn bản nào.<br>Bấm <b>＋ Lấy số CS3</b> để bắt đầu – số có đuôi <b>-HH</b>, đếm riêng từ 01." : "Chưa có văn bản nào.<br>Bấm <b>＋ Lấy số mới</b> để bắt đầu.")}</div>`;
   $("chan").innerHTML = `${THU ? "<b style='color:#b91c1c'>CHẾ ĐỘ THỬ – dữ liệu giả</b><br>" : ""}` +
-    `Lưu trên Google Drive: <a href="${esc(D.khoUrl)}" target="_blank">mở Kho hồ sơ AMIKA</a><br>` +
+    `Lưu trên Google Drive: <a href="${esc((D.khoUrls && D.khoUrls[COSO]) || D.khoUrl)}" target="_blank">mở Kho hồ sơ AMIKA${COSO === "CS3" ? " - CS3 Hải Hậu" : ""}</a><br>` +
     `Máy tính văn phòng sao lưu lần cuối: ${D.mayTinhSaoLuu ? esc(isNaN(Date.parse(D.mayTinhSaoLuu)) ? D.mayTinhSaoLuu : new Date(D.mayTinhSaoLuu).toLocaleString("vi-VN")) : "chưa có"}<br>` +
     (D.toi ? `Đang dùng: <b>${esc(D.toi.ten || D.toi.email)}</b>${D.toi.email ? " (" + esc(D.toi.email) + ")" : ""} · ` : "") +
     `<a href="#" onclick="dangXuat();return false">Đăng xuất</a>`;
@@ -279,6 +301,7 @@ function xem(id) {
   const l = loaiCua(v.loai);
   $("hopXem").innerHTML = `<h2><span>${esc(v.soHieu)}</span><button class="x" onclick="dong('lopXem')">×</button></h2>
     <div class="tt">
+      ${dsCoSo().length > 1 || csCua(v) === "CS3" ? `<div>Cơ sở</div><div>${csCua(v) === "CS3" ? '<span class="nhanCS">CS3 Hải Hậu</span>' : "CS1&2 (Nam Định)"}</div>` : ""}
       <div>Loại</div><div>${esc(l.ten)}</div>
       <div>Ngày</div><div>${ngayVN(v.ngay)}</div>
       <div>Trích yếu</div><div><b>${esc(v.trichYeu)}</b></div>
@@ -335,7 +358,7 @@ function moTao() { veForm(null); }
 function moSua(id) { const v = D.ds.find(x => x.id === id); if (v.loai === "UV") return moPV(v); dong("lopXem"); veForm(v); }
 function veForm(v) {
   const moi = !v; v = v || { loai: LOC.loai || (D.loai.find(l => l.dangDung) || {}).ma, ngay: homNay(), nguoiKy: D.nguoiKy, phuTrach: D.toi && D.toi.vaiTro !== "Quản trị" ? D.toi.ten : "", tinhTrang: "Đã ký / ban hành", tep: [] };
-  $("hopForm").innerHTML = `<h2><span>${moi ? "Lấy số văn bản mới" : "Sửa " + esc(v.soHieu)}</span><button class="x" onclick="dong('lopForm')">×</button></h2>
+  $("hopForm").innerHTML = `<h2><span>${moi ? "Lấy số văn bản mới" + (COSO === "CS3" ? " – CS3 Hải Hậu" : "") : "Sửa " + esc(v.soHieu)}</span><button class="x" onclick="dong('lopForm')">×</button></h2>
     ${moi ? `<label class="dong"><span>Loại văn bản</span><select id="fLoai" onchange="doiLoai()">${D.loai.filter(l => l.dangDung).map(l => `<option value="${l.ma}" ${l.ma === v.loai ? "selected" : ""}>${esc(l.ten)}</option>`).join("")}</select></label>` : ""}
     <div class="hai"><label class="dong"><span>Ngày văn bản</span><input id="fNgay" type="date" value="${v.ngay}" onchange="doiLoai()"></label>
     <label class="dong"><span>Tình trạng</span><select id="fTT">${D.tinhTrang.map(t => `<option ${t === v.tinhTrang ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
@@ -363,14 +386,14 @@ function doiLoai(maCo) {
   if ($("goiPV")) $("goiPV").style.display = ma === "UV" ? "" : "none";
   if (!$("soDK")) return;
   const ngay = $("fNgay").value || homNay(), nam = ngay.slice(0, 4), tay = parseInt(($("fSoTay") || {}).value, 10);
-  const so = tay > 0 ? tay : D.ds.filter(v => v.nam === nam && v.loai === ma).reduce((m, v) => Math.max(m, v.so), 0) + 1;
-  $("soDK").innerHTML = `Số sẽ cấp: <b>${esc(l.mau.replace("{so}", so < 10 ? "0" + so : so).replace("{nam}", nam))}</b><div style="font-size:12px;color:var(--mo)">Máy chủ kiểm lại khi lưu để không bao giờ trùng số, kể cả khi 2 người lấy cùng lúc.</div>`;
+  const so = tay > 0 ? tay : dsCS().filter(v => v.nam === nam && v.loai === ma).reduce((m, v) => Math.max(m, v.so), 0) + 1;
+  $("soDK").innerHTML = `${COSO === "CS3" ? '<span class="nhanCS">Sổ CS3 Hải Hậu</span> ' : ""}Số sẽ cấp: <b>${esc(l.mau.replace("{so}", so < 10 ? "0" + so : so).replace("{nam}", nam) + (csHienTai().duoi || ""))}</b><div style="font-size:12px;color:var(--mo)">Máy chủ kiểm lại khi lưu để không bao giờ trùng số, kể cả khi 2 người lấy cùng lúc.</div>`;
 }
 async function luu(id) {
   const vb = { id: id || undefined, loai: $("fLoai") ? $("fLoai").value : undefined, ngay: $("fNgay").value, tinhTrang: $("fTT").value,
     trichYeu: $("fTY").value.trim(), doiTac: $("fDT").value.trim(), nguoiKy: $("fNK").value.trim(), phuTrach: $("fPT").value.trim(),
     soTien: $("dongTien").style.display === "none" ? 0 : $("fTien").value, hetHan: $("dongHan").style.display === "none" ? "" : $("fHan").value, ghiChu: $("fGC").value.trim(),
-    soTuChon: $("fSoTay") && $("fSoTay").value ? $("fSoTay").value : undefined };
+    soTuChon: $("fSoTay") && $("fSoTay").value ? $("fSoTay").value : undefined, coSo: id ? undefined : COSO };
   if (!vb.trichYeu) { $("loiForm").textContent = "Anh ghi giúp trích yếu / nội dung văn bản."; return; }
   const nut = $("nutLuu"); nut.disabled = true; nut.textContent = "Đang lưu…"; $("loiForm").textContent = "";
   try {
@@ -432,7 +455,7 @@ function moPV(v, pre) {
   if (!Array.isArray(PV.baTu)) PV.baTu = ["", "", ""];
   let phut = 1;
   $("hopForm").classList.add("rong");
-  $("hopForm").innerHTML = `<h2><span>🎤 ${v ? "Phiếu phỏng vấn " + esc(v.soHieu) : "Phỏng vấn ứng viên"}</span><button class="x" onclick="dongPV()">×</button></h2>
+  $("hopForm").innerHTML = `<h2><span>🎤 ${v ? "Phiếu phỏng vấn " + esc(v.soHieu) : "Phỏng vấn ứng viên" + (COSO === "CS3" ? " – CS3 Hải Hậu" : "")}</span><button class="x" onclick="dongPV()">×</button></h2>
     ${PV.erp ? `<div class="bao">🔗 Ứng viên chuyển từ ERP${PV.vong > 1 ? " – vòng " + PV.vong : ""}. Phỏng vấn xong bấm lưu, rồi bấm <b>↩ Gửi kết quả về ERP</b>.</div>` : ""}
     <div class="dongHo" id="dongHo"><b id="gio">00:00</b> / 30:00 <button type="button" class="nut" id="nutGio" onclick="batGio()">▶ Bắt đầu</button><span id="dangHoi"></span></div>
     <div class="diemTong" id="diemTong"></div>
@@ -507,7 +530,7 @@ async function luuPV() {
     trichYeu: "Phỏng vấn " + PV.hoTen.trim() + (viTri ? " – " + viTri : ""), doiTac: PV.hoTen.trim() + (viTri ? " – " + viTri : ""),
     nguoiKy: cu ? cu.nguoiKy : "", phuTrach: PV.nguoiPV || "", soTien: 0, hetHan: "",
     ghiChu: [k.da ? "Điểm " + k.diem + "/100 – " + k.xepLoai : "", PV.disc ? "DISC " + PV.disc + (PV.discPhu || "") : "", PV.ketLuan ? "Kết luận: " + PV.ketLuan : ""].filter(Boolean).join(" · "),
-    phongVan: PV };
+    phongVan: PV, coSo: cu ? undefined : COSO };
   if (cu && cu.nam !== vb.ngay.slice(0, 4)) vb.ngay = cu.ngay;
   const nut = $("nutLuu"); nut.disabled = true; nut.textContent = "Đang lưu…"; $("loiForm").textContent = "";
   try {
@@ -568,7 +591,7 @@ let LINK_CHO = null;
 function xuLyLinkCho() {
   if (!LINK_CHO || !D) return;
   const h = LINK_CHO; LINK_CHO = null; LS.set("link_cho", null);
-  if (h.startsWith("#xem=")) { const id = decodeURIComponent(h.slice(5)); if (D.ds.some(v => v.id === id)) xem(id); else bao("Không thấy phiếu này (có thể bạn chưa tải lại).", 4000); return; }
+  if (h.startsWith("#xem=")) { const id = decodeURIComponent(h.slice(5)); const vx = D.ds.find(v => v.id === id); if (vx) { if (csCua(vx) !== COSO) chonCoSo(csCua(vx)); xem(id); } else bao("Không thấy phiếu này (có thể bạn chưa tải lại).", 4000); return; }
   let o; try { o = JSON.parse(decodeURIComponent(h.slice(4))); } catch (e) { bao("Link từ ERP bị hỏng", 4000); return; }
   if (!o || !o.erp || !o.ten) return;
   const co = D.ds.find(v => v.phongVan && String(v.phongVan.erp) === String(o.erp) && v.tinhTrang !== "Đã huỷ");
@@ -604,11 +627,14 @@ function giaLap(fn, args) {
       if (fn === "xacNhanMa") { if (args[1] !== "111111") throw new Error("Mã chưa đúng, kiểm tra lại email."); if (args[2]) LS.set("thu_ten", args[2]); LS.set("thu_email", args[0]); ok({ ve: "T.thu.thu" }); return; }
       const toi = MA === "T.thu.thu" ? { email: LS.get("thu_email", ""), ten: LS.get("thu_ten", ""), vaiTro: "Nhân viên" } : { email: "truonghuyamika@gmail.com", ten: "Trương Quốc Huy", vaiTro: "Quản trị" };
       if (MA !== "123456" && MA !== "T.thu.thu") throw new Error("SAI_MA");
-      if (fn === "taiDuLieu") { ok({ loai: L, ds: db, tinhTrang: ["Nháp","Đã ký / ban hành","Đã gửi","Đã nhận","Đang hiệu lực","Hết hiệu lực","Đã huỷ"], nguoiKy: "Trương Quốc Huy", nhacTruoc: 30, homNay: homNay(), mayTinhSaoLuu: "2026-11-17 12:00:03", khoUrl: "#", toi }); return; }
+      const CS = [{ ma: "CS12", ten: "Cơ sở 1 & 2 (Nam Định)", ngan: "CS1&2", duoi: "" }, { ma: "CS3", ten: "Cơ sở 3 Hải Hậu", ngan: "CS3 Hải Hậu", duoi: "-HH" }];
+      const duoc = toi.vaiTro === "Quản trị" ? CS : CS.filter(c => c.ma === LS.get("thu_cs", "CS3"));
+      if (fn === "taiDuLieu") { ok({ coSo: duoc, khoUrls: { CS12: "#", CS3: "#" }, loai: L, ds: db.filter(v => duoc.some(c => c.ma === (v.coSo || "CS12"))), tinhTrang: ["Nháp","Đã ký / ban hành","Đã gửi","Đã nhận","Đang hiệu lực","Hết hiệu lực","Đã huỷ"], nguoiKy: "Trương Quốc Huy", nhacTruoc: 30, homNay: homNay(), mayTinhSaoLuu: "2026-11-17 12:00:03", khoUrl: "#", toi }); return; }
       if (fn === "luuVanBan") { const vb = args[0]; let v = vb.id ? db.find(x => x.id === vb.id) : null;
-        if (!v) { const l = L.find(x => x.ma === vb.loai), nam = vb.ngay.slice(0, 4); const so = vb.soTuChon ? +vb.soTuChon : db.filter(x => x.nam === nam && x.loai === l.ma).reduce((m, x) => Math.max(m, x.so), 0) + 1;
-          if (db.some(x => x.nam === nam && x.loai === l.ma && x.so === so)) throw new Error("Số đã dùng");
-          v = { id: "T" + Date.now(), nam, loai: l.ma, so, soHieu: l.mau.replace("{so}", String(so).padStart(2, "0")).replace("{nam}", nam), tep: [], taoLuc: Date.now(), nguoiTao: toi.ten, emailTao: toi.email }; db.push(v); }
+        if (!v) { const l = L.find(x => x.ma === vb.loai), nam = vb.ngay.slice(0, 4), cs = duoc.some(c => c.ma === vb.coSo) ? vb.coSo : duoc[0].ma, cung = x => x.nam === nam && x.loai === l.ma && (x.coSo || "CS12") === cs;
+          const so = vb.soTuChon ? +vb.soTuChon : db.filter(cung).reduce((m, x) => Math.max(m, x.so), 0) + 1;
+          if (db.some(x => cung(x) && x.so === so)) throw new Error("Số đã dùng");
+          v = { id: "T" + Date.now(), nam, loai: l.ma, so, coSo: cs, soHieu: l.mau.replace("{so}", String(so).padStart(2, "0")).replace("{nam}", nam) + (cs === "CS3" ? "-HH" : ""), tep: [], taoLuc: Date.now(), nguoiTao: toi.ten, emailTao: toi.email }; db.push(v); }
         Object.assign(v, { ngay: vb.ngay, trichYeu: vb.trichYeu, doiTac: vb.doiTac, nguoiKy: vb.nguoiKy, phuTrach: vb.phuTrach, soTien: +String(vb.soTien || 0).replace(/\D/g, ""), hetHan: vb.hetHan, ghiChu: vb.ghiChu, tinhTrang: vb.tinhTrang, suaLuc: Date.now(), nguoiSua: toi.ten }, vb.phongVan !== undefined ? { phongVan: vb.phongVan } : {});
         luuDb(); ok(v); return; }
       if (fn === "huyVanBan") { const v = db.find(x => x.id === args[0]); v.tinhTrang = "Đã huỷ"; v.ghiChu += " | Huỷ: " + args[1]; luuDb(); ok(v); return; }
