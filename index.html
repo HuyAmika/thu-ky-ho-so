@@ -71,6 +71,15 @@ header .toi{font-size:12px;font-weight:400;opacity:.85;margin-left:auto;white-sp
 .chonTep{border:2px dashed var(--vien);border-radius:12px;padding:14px;text-align:center;color:var(--mo);cursor:pointer;display:block}
 .danhSachChon{font-size:13px;margin-top:6px}
 .nutPV{border:1px solid var(--xanh2);background:#eff6ff;color:var(--xanh);border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:600;margin-bottom:10px;width:100%}
+.theLenh{background:#fff;border:1px solid var(--xanh2);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 2px 10px rgba(37,99,235,.08)}
+.theLenh b{color:var(--xanh)}
+.theLenh textarea{width:100%;border:1px solid var(--vien);border-radius:10px;padding:10px 12px;margin:8px 0;font:inherit;resize:vertical;min-height:58px}
+.theLenh .goiY{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}
+.theLenh .goiY button{flex:none;border:1px solid var(--vien);background:#f8fafc;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--mo)}
+.theLenh .nut.chinh{width:100%}
+.nhanMat{display:inline-block;background:#fee2e2;color:var(--do);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.ketQua{text-align:center;padding:6px 0 4px}.ketQua .soLon{font-size:26px;font-weight:800;color:var(--xanh);margin:6px 0}
+.ketQua .cacNut{justify-content:center}
 .hop.rong{max-width:760px;padding-top:0}
 .hop.rong h2{padding-top:16px}
 .dongHo{position:sticky;top:0;z-index:2;background:#0f172a;color:#fff;border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;margin-bottom:8px}
@@ -141,6 +150,19 @@ header.cs3 .coSo button.on{color:#0f5132}
   </div>
 </header>
 <main>
+  <div class="theLenh" id="theLenh">
+    <b>✍️ Ra lệnh làm văn bản</b> <small style="color:var(--mo)">— em tự cấp số và soạn sẵn mẫu Word</small>
+    <textarea id="oLenh" placeholder="Ví dụ: làm biên bản kỷ luật nhân viên Nguyễn Văn A" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();hieuLenh()}"></textarea>
+    <div class="goiY">
+      <button onclick="viDuLenh(this)">làm thông báo nghỉ Tết Dương lịch 2027</button>
+      <button onclick="viDuLenh(this)">giấy mời họp tổng kết năm</button>
+      <button onclick="viDuLenh(this)">biên bản kỷ luật nhân viên …</button>
+      <button onclick="viDuLenh(this)">quyết định tăng lương cho …</button>
+      <button onclick="viDuLenh(this)">tờ trình mua máy cắt phim</button>
+      <button onclick="viDuLenh(this)">công văn về việc …</button>
+    </div>
+    <button class="nut chinh" id="nutLenh" onclick="hieuLenh()">Làm văn bản</button>
+  </div>
   <button class="nutPV" onclick="moPV()">🎤 Phỏng vấn ứng viên (phiếu 30 phút, chấm điểm)</button>
   <div class="chips" id="chips"></div>
   <div id="baoHan"></div>
@@ -255,6 +277,7 @@ function hienChinh() {
 /* ---------- danh sách ---------- */
 function ve() {
   if (!D) return;
+  $("theLenh").style.display = COSO === "CS3" ? "none" : "";
   const nam = $("oNam").value, tim = boDau($("oTim").value.trim());
   let ds = dsCS().filter(v => !nam || v.nam === nam);
   const dem = {}; ds.forEach(v => dem[v.loai] = (dem[v.loai] || 0) + 1);
@@ -327,6 +350,55 @@ function xem(id) {
 }
 function dong(id) { $(id).classList.remove("mo"); }
 function chepSo(s) { (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => bao("Đã chép số " + s), () => bao(s)); }
+/* ---------- ra lệnh làm văn bản (máy chủ hiểu câu, cấp số, điền mẫu Word đúng Nghị định 30) ---------- */
+let LENH = null;
+function viDuLenh(b) { const o = $("oLenh"); o.value = b.textContent.replace(/\s*…$/, " "); o.focus(); o.setSelectionRange(o.value.length, o.value.length); }
+function hieuLenh(mauChon) {
+  const lenh = (mauChon && LENH ? LENH.lenh : $("oLenh").value).trim();
+  if (!lenh) { bao("Gõ câu lệnh trước, ví dụ: làm thông báo nghỉ Tết"); $("oLenh").focus(); return; }
+  const n = $("nutLenh"); n.disabled = true; n.textContent = "Em đang đọc lệnh…";
+  goi("phanTichLenh", lenh, COSO, mauChon || "").then(h => { LENH = h; formLenh(); })
+    .catch(e => bao(e.message, 6000)).finally(() => { n.disabled = false; n.textContent = "Làm văn bản"; });
+}
+function formLenh() {
+  const h = LENH, mauMat = h.dsMau.find(m => m.ma === h.mau).mat;
+  $("hopForm").innerHTML = `<h2><span>✍️ ${esc(h.tenMau)}</span><button class="x" onclick="dong('lopForm')">×</button></h2>
+    <div class="soDuKien">Số sẽ cấp: <b>${esc(h.soSap)}</b><br><small>Số cấp thật khi bấm nút dưới (có thể lệch nếu cùng lúc có người khác lấy số).</small></div>
+    ${h.coMau ? "" : `<div class="loi" style="margin-bottom:10px">Mẫu này chưa có trên Drive – nhờ anh Huy cập nhật mẫu.</div>`}
+    <label class="dong"><span>Loại mẫu</span><select id="lMau" onchange="hieuLenh(this.value)">${h.dsMau.map(m => `<option value="${m.ma}" ${m.ma === h.mau ? "selected" : ""}>${esc(m.ten)}${m.mat ? " 🔒" : ""}</option>`).join("")}</select></label>
+    <label class="dong"><span>Trích yếu / nội dung chính</span><input id="lTrich" value="${esc(h.trichYeu)}" placeholder="vd: Nghỉ Tết Dương lịch 2027"></label>
+    <label class="dong"><span>${h.canNguoi ? "Họ tên người lao động (bắt buộc)" : "Người liên quan (nếu có, cách nhau dấu phẩy)"}</span><input id="lNguoi" value="${esc(h.nguoi.join(", "))}" placeholder="vd: Nguyễn Văn A"></label>
+    <div class="hai">
+      <label class="dong"><span>Ngày văn bản</span><input id="lNgay" type="date" value="${esc(h.ngay || homNay())}"></label>
+      <label class="dong"><span>Bảo mật</span><select id="lMat" ${mauMat ? "disabled" : ""}><option value="0">Bình thường</option><option value="1" ${h.mat ? "selected" : ""}>🔒 Mật</option></select></label>
+    </div>
+    <div style="font-size:13px;color:var(--mo);margin-bottom:12px">${h.mat || mauMat ? `<span class="nhanMat">🔒 MẬT</span> Tệp để ở kho mật (chỉ người tạo và anh Huy mở được). Sổ chỉ ghi tên loại việc, không ghi tên người.` : "Tệp Word lưu vào kho hồ sơ chung trên Drive, ai trong công ty cũng xem được."}</div>
+    <div class="loi" id="lLoi"></div>
+    <div class="cacNut"><button class="nut" onclick="dong('lopForm')">Thôi</button><button class="nut chinh" id="lNut" onclick="taoLenh()" ${h.coMau ? "" : "disabled"}>Cấp số &amp; tạo văn bản</button></div>`;
+  $("hopForm").classList.remove("rong"); $("lopForm").classList.add("mo");
+}
+function taoLenh() {
+  const nguoi = $("lNguoi").value.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+  if (LENH.canNguoi && !nguoi.length) { $("lLoi").textContent = "Ghi họ tên người lao động."; return; }
+  const yc = { lenh: LENH.lenh, mau: $("lMau").value, trichYeu: $("lTrich").value.trim(), nguoi, ngay: $("lNgay").value, mat: $("lMat").value === "1", coSo: COSO };
+  const n = $("lNut"); n.disabled = true; n.textContent = "Đang cấp số, soạn Word…"; $("lLoi").textContent = "";
+  goi("taoTuLenh", yc).then(r => {
+    capNhat(r.v); $("oLenh").value = ""; LENH = null;
+    const link = THU ? "#" : "https://drive.google.com/file/d/" + encodeURIComponent(r.tepId) + "/view";
+    const tai = THU ? "#" : "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(r.tepId);
+    $("hopForm").innerHTML = `<h2><span>✅ Đã xong</span><button class="x" onclick="dong('lopForm')">×</button></h2>
+      <div class="ketQua">${esc(r.tenMau)}${r.mat ? ' <span class="nhanMat">🔒 MẬT</span>' : ""}<div class="soLon">${esc(r.v.soHieu)}</div>
+        <div style="color:var(--mo);font-size:14px;margin-bottom:12px">Ngày ${ngayVN(r.v.ngay)} · đã vào sổ, tình trạng <b>Nháp</b>, người tạo: ${esc(r.v.nguoiTao || "")}</div>
+        <div class="cacNut"><a class="nut chinh" style="text-decoration:none" target="_blank" href="${link}">📄 Mở văn bản</a><a class="nut" style="text-decoration:none;color:inherit" href="${tai}">⬇️ Tải về Word</a><button class="nut" onclick="chepSo('${esc(r.v.soHieu)}')">📋 Chép số</button></div>
+      </div>
+      <div style="font-size:14px;line-height:1.6;margin-top:12px;background:#f8fafc;border-radius:10px;padding:10px 12px">
+        ${r.conDien ? `Còn <b>${r.conDien}</b> chỗ <b>[NGOẶC VUÔNG]</b> cần điền nội dung (mở bằng Word hoặc Google Tài liệu).<br>` : "Đã điền đủ.<br>"}
+        Ký xong: bấm vào văn bản trong danh sách → <b>Sửa</b> → đổi tình trạng sang <b>Đã ký / ban hành</b>, đính bản chụp đã ký.
+      </div>
+      <div class="cacNut" style="margin-top:12px"><button class="nut" onclick="dong('lopForm');xem('${r.v.id}')">Xem trong sổ</button></div>`;
+  }).catch(e => { $("lLoi").textContent = e.message; n.disabled = false; n.textContent = "Cấp số & tạo văn bản"; });
+}
+
 function capNhat(v) { const i = D.ds.findIndex(x => x.id === v.id); if (i >= 0) D.ds[i] = v; else D.ds.push(v); LS.set("dl", D); ve(); }
 function huy(id) {
   const v = D.ds.find(x => x.id === id);
@@ -610,7 +682,7 @@ function guiVeERP(id) {
 /* ---------- chế độ thử trên máy (không có link máy chủ) ---------- */
 function giaLap(fn, args) {
   if (fn !== "guiMaEmail" && fn !== "xacNhanMa") args = args.slice(1);
-  const L = [["HDKT","Hợp đồng kinh tế","{so}/{nam}/HĐKT",1,1],["HDLD","Hợp đồng lao động","{so}/{nam}/HĐLĐ-AMIKA",0,1],["CVDI","Công văn đi","{so}/{nam}/CV-AMIKA",0,0],["CVDEN","Công văn đến","Đến {so}/{nam}",0,1],["GGT","Giấy giới thiệu","{so}/{nam}/GGT-AMIKA",0,1],["QD","Quyết định","{so}/{nam}/QĐ-AMIKA",0,0],["TB","Thông báo","{so}/{nam}/TB-AMIKA",0,0],["BB","Biên bản","{so}/{nam}/BB-AMIKA",0,0],["BG","Báo giá","{so}/{nam}/BG-AMIKA",1,1],["UV","Hồ sơ phỏng vấn / ứng viên","{so}/{nam}/UV",0,0],["KHAC","Giấy tờ khác","{so}/{nam}/VB-AMIKA",0,1]]
+  const L = [["HDKT","Hợp đồng kinh tế","{so}/{nam}/HĐKT",1,1],["HDLD","Hợp đồng lao động","{so}/{nam}/HĐLĐ-AMIKA",0,1],["CVDI","Công văn đi","{so}/{nam}/CV-AMIKA",0,0],["CVDEN","Công văn đến","Đến {so}/{nam}",0,1],["GGT","Giấy giới thiệu","{so}/{nam}/GGT-AMIKA",0,1],["QD","Quyết định","{so}/{nam}/QĐ-AMIKA",0,0],["TB","Thông báo","{so}/{nam}/TB-AMIKA",0,0],["BB","Biên bản","{so}/{nam}/BB-AMIKA",0,0],["GM","Giấy mời","{so}/{nam}/GM-AMIKA",0,0],["TTR","Tờ trình","{so}/{nam}/TTr-AMIKA",0,0],["BG","Báo giá","{so}/{nam}/BG-AMIKA",1,1],["UV","Hồ sơ phỏng vấn / ứng viên","{so}/{nam}/UV",0,0],["KHAC","Giấy tờ khác","{so}/{nam}/VB-AMIKA",0,1]]
     .map(r => ({ ma: r[0], ten: r[1], mau: r[2], coTien: !!r[3], coHan: !!r[4], dangDung: true }));
   let db = LS.get("thu_db", null);
   if (!db) { const v = (loai, so, ngay, ty, dt, extra) => Object.assign({ id: "T" + loai + so + ngay, nam: ngay.slice(0, 4), loai, so, soHieu: L.find(l => l.ma === loai).mau.replace("{so}", String(so).padStart(2, "0")).replace("{nam}", ngay.slice(0, 4)), ngay, trichYeu: ty, doiTac: dt, nguoiKy: "Trương Quốc Huy", phuTrach: "", soTien: 0, hetHan: "", tinhTrang: "Đã ký / ban hành", ghiChu: "", thuMucId: "", tep: [], taoLuc: 1, suaLuc: 1 }, extra || {});
@@ -639,6 +711,21 @@ function giaLap(fn, args) {
         luuDb(); ok(v); return; }
       if (fn === "huyVanBan") { const v = db.find(x => x.id === args[0]); v.tinhTrang = "Đã huỷ"; v.ghiChu += " | Huỷ: " + args[1]; luuDb(); ok(v); return; }
       if (fn === "taiTepLen") { const v = db.find(x => x.id === args[0]); v.tep.push({ id: "t" + Date.now(), ten: args[1], kb: Math.ceil(args[3].length * .75 / 1024), nguoi: toi.ten, email: toi.email }); luuDb(); ok(v); return; }
+      if (fn === "phanTichLenh" || fn === "taoTuLenh") {
+        const M = [["BB_KY_LUAT","BB","Biên bản họp xử lý kỷ luật lao động",1,1,/bi.n b.n.*k. lu.t|k. lu.t/i],["QD_KY_LUAT","QD","Quyết định xử lý kỷ luật lao động",1,1,/quy.t đ.nh.*k. lu.t/i],["QD_TANG_LUONG","QD","Quyết định điều chỉnh tăng lương",1,0,/t.ng l..ng/i],["GM","GM","Giấy mời họp",0,0,/gi.y m.i|m.i h.p/i],["BB","BB","Biên bản cuộc họp",0,0,/bi.n b.n/i],["TB","TB","Thông báo",0,0,/th.ng b.o/i],["CVDI","CVDI","Công văn",0,0,/c.ng v.n/i],["TTR","TTR","Tờ trình",0,0,/t. tr.nh/i],["QD","QD","Quyết định",0,0,/quy.t đ.nh/i]];
+        const dsMau = M.map(m => ({ ma: m[0], ten: m[2], mat: !!m[3] }));
+        const lenh = fn === "taoTuLenh" ? args[0].lenh : args[0];
+        if (fn === "phanTichLenh" && args[1] === "CS3") throw new Error("Chưa có bộ mẫu cho AMIKA Hải Hậu.");
+        const m = M.find(x => x[0] === (fn === "taoTuLenh" ? args[0].mau : args[2])) || M.find(x => [M[1], M[0]].includes(x) ? x[5].test(lenh) : x[5].test(lenh));
+        if (!m) throw new Error("Em chưa hiểu loại văn bản. Ghi rõ: biên bản / quyết định / thông báo / giấy mời / công văn / tờ trình.");
+        const ten = (lenh.match(/(?:nhân viên|anh|chị|cho|với)\s+((?:[A-ZÀ-ỸĐ][^\s,]*\s*){2,5})/) || [])[1];
+        const mau = L.find(l => l.ma === m[1]) || { mau: "{so}/{nam}/" + m[1] + "-AMIKA" };
+        const nam = homNay().slice(0, 4), so = db.filter(x => x.loai === m[1] && x.nam === nam).reduce((a, x) => Math.max(a, x.so), 0) + 1;
+        const soHieu = mau.mau.replace("{so}", String(so).padStart(2, "0")).replace("{nam}", nam);
+        if (fn === "phanTichLenh") { ok({ mau: m[0], tenMau: m[2], loai: m[1], trichYeu: m[3] ? m[2].replace(/^(Biên bản|Quyết định) /, "").replace(/^./, c => c.toUpperCase()) : lenh.replace(/^.*?(thông báo|giấy mời|công văn|tờ trình|biên bản|quyết định)\s*(về việc)?\s*/i, "").replace(/^./, c => c.toUpperCase()), nguoi: ten ? [ten.trim()] : [], ngay: "", mat: !!m[3], canNguoi: !!m[4], lenh, soSap: soHieu, coMau: true, dsMau }); return; }
+        const yc = args[0], v = { id: "T" + Date.now(), nam, loai: m[1], so, coSo: "CS12", soHieu, ngay: yc.ngay || homNay(), trichYeu: m[3] && m[4] ? m[2].replace(/^\S+ \S+ /, "") : yc.trichYeu, doiTac: m[3] ? "" : yc.nguoi.join(", "), nguoiKy: "", phuTrach: toi.ten, soTien: 0, hetHan: "", tinhTrang: "Nháp", ghiChu: "Tạo bằng lệnh – mẫu: " + m[2], thuMucId: "", tep: [{ id: "t" + Date.now(), ten: soHieu.replace(/\//g, "-") + " - " + yc.trichYeu + ".docx", kb: 18, nguoi: toi.ten, email: toi.email }], taoLuc: Date.now(), suaLuc: Date.now(), nguoiTao: toi.ten, emailTao: toi.email };
+        db.push(v); luuDb(); ok({ v, tepId: "thu", conDien: 7, mat: !!m[3] || !!yc.mat, tenMau: m[2] }); return;
+      }
       if (fn === "xoaTep") { const v = db.find(x => x.id === args[0]); v.tep = v.tep.filter(t => t.id !== args[1]); luuDb(); ok(v); return; }
       hong(new Error("không có " + fn));
     } catch (e) { hong(e); }
