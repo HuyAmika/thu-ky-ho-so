@@ -154,6 +154,7 @@ header.cs3 .coSo button.on{color:#0f5132}
     <b>✍️ Ra lệnh làm văn bản</b> <small style="color:var(--mo)">— em tự cấp số và soạn sẵn mẫu Word</small>
     <textarea id="oLenh" placeholder="Ví dụ: làm biên bản kỷ luật nhân viên Nguyễn Văn A" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();hieuLenh()}"></textarea>
     <div class="goiY">
+      <button onclick="viDuLenh(this)">hợp đồng dán phim nhà kính cho khách …, địa chỉ …, SĐT …, SV20 20m2</button>
       <button onclick="viDuLenh(this)">làm thông báo nghỉ Tết Dương lịch 2027</button>
       <button onclick="viDuLenh(this)">giấy mời họp tổng kết năm</button>
       <button onclick="viDuLenh(this)">biên bản kỷ luật nhân viên …</button>
@@ -357,7 +358,7 @@ function hieuLenh(mauChon) {
   const lenh = (mauChon && LENH ? LENH.lenh : $("oLenh").value).trim();
   if (!lenh) { bao("Gõ câu lệnh trước, ví dụ: làm thông báo nghỉ Tết"); $("oLenh").focus(); return; }
   const n = $("nutLenh"); n.disabled = true; n.textContent = "Em đang đọc lệnh…";
-  goi("phanTichLenh", lenh, COSO, mauChon || "").then(h => { LENH = h; formLenh(); })
+  goi("phanTichLenh", lenh, COSO, mauChon || "").then(h => { LENH = h; if (h.hopDong) formHopDong(); else formLenh(); })
     .catch(e => bao(e.message, 6000)).finally(() => { n.disabled = false; n.textContent = "Làm văn bản"; });
 }
 function formLenh() {
@@ -377,6 +378,68 @@ function formLenh() {
     <div class="cacNut"><button class="nut" onclick="dong('lopForm')">Thôi</button><button class="nut chinh" id="lNut" onclick="taoLenh()" ${h.coMau ? "" : "disabled"}>Cấp số &amp; tạo văn bản</button></div>`;
   $("hopForm").classList.remove("rong"); $("lopForm").classList.add("mo");
 }
+/* ---------- hợp đồng điện tử dán phim nhà kính: ERP tính giá, khách ký trên điện thoại (08/12/2026) ---------- */
+const tienHD = n => Math.round(Number(n) || 0).toLocaleString("vi-VN");
+function dongHD(d, i) {
+  const sp = LENH.sanPham;
+  return `<div class="hai hdDong" data-i="${i}"><label class="dong"><span>Loại phim</span><select class="hdMa" onchange="tinhHD()">${sp.map(p => `<option value="${esc(p.ma)}" ${p.ma === d.ma ? "selected" : ""}>${esc(p.ma)} – ${tienHD(p.donGia)}đ/m²</option>`).join("")}</select></label>
+    <label class="dong"><span>Số m²${i ? ` <a href="javascript:" onclick="this.closest('.hdDong').remove();tinhHD()">bỏ dòng</a>` : ""}</span><input class="hdSl" inputmode="decimal" value="${d.sl ? String(d.sl).replace(".", ",") : ""}" placeholder="vd 20" oninput="tinhHD()"></label></div>`;
+}
+function docDongHD() { return [...document.querySelectorAll(".hdDong")].map(x => ({ ma: x.querySelector(".hdMa").value, sl: Number(x.querySelector(".hdSl").value.replace(",", ".")) || 0 })); }
+function tinhHD() {
+  const ds = docDongHD(), sp = LENH.sanPham;
+  const tong = ds.reduce((s, d) => s + Math.round(d.sl * ((sp.find(p => p.ma === d.ma) || {}).donGia || 0)), 0);
+  $("hdTong").innerHTML = tong ? `Tạm tính: <b>${tienHD(tong)}đ</b> <small>(giá theo ERP)</small>` : "Nhập số m² để tính tiền";
+}
+function themDongHD() { const box = $("hdDs"); box.insertAdjacentHTML("beforeend", dongHD({ ma: LENH.sanPham[0].ma, sl: 0 }, box.children.length + 1)); }
+function formHopDong() {
+  const h = LENH, k = h.khach || {};
+  const ds = h.dong && h.dong.length ? h.dong : [{ ma: (h.sanPham[0] || {}).ma, sl: 0 }];
+  $("hopForm").innerHTML = `<h2><span>✍️ ${esc(h.tenMau)}</span><button class="x" onclick="dong('lopForm')">×</button></h2>
+    <div class="soDuKien">Số sẽ cấp: <b>${esc(h.soSap)}</b><br><small>Giá lấy từ ERP. Khách sẽ ký trên điện thoại bằng link em tạo ra.</small></div>
+    ${h.thieu && h.thieu.length ? `<div class="loi" style="margin-bottom:10px">Câu lệnh còn thiếu: ${esc(h.thieu.join(", "))} – điền giúp em bên dưới.</div>` : ""}
+    <label class="dong"><span>Họ tên khách</span><input id="hdTen" value="${esc(k.ten || "")}" placeholder="vd: Nguyễn Văn A" autocomplete="off"></label>
+    <label class="dong"><span>Số điện thoại</span><input id="hdSdt" inputmode="tel" value="${esc(k.sdt || "")}" placeholder="vd: 0912345678"></label>
+    <label class="dong"><span>Địa chỉ khách</span><input id="hdDc" value="${esc(k.diaChi || "")}" placeholder="vd: xóm 3, xã Hải Hậu, Ninh Bình"></label>
+    <label class="dong"><span>Nơi thi công (để trống = địa chỉ khách)</span><input id="hdNoi" placeholder="nếu khác địa chỉ khách"></label>
+    <div id="hdDs">${ds.map(dongHD).join("")}</div>
+    <div style="margin:2px 0 10px"><a href="javascript:" onclick="themDongHD()">+ Thêm loại phim</a><div id="hdTong" style="margin-top:6px;font-size:15px"></div></div>
+    <label class="dong"><span>Ngày hợp đồng</span><input id="hdNgay" type="date" value="${esc(h.ngay || homNay())}"></label>
+    <div class="loi" id="lLoi"></div>
+    <div class="cacNut"><button class="nut" onclick="dong('lopForm')">Thôi</button><button class="nut chinh" id="lNut" onclick="taoHopDong()">Cấp số &amp; tạo hợp đồng</button></div>`;
+  tinhHD(); $("hopForm").classList.remove("rong"); $("lopForm").classList.add("mo");
+}
+function taoHopDong() {
+  const khach = { ten: $("hdTen").value.trim(), sdt: $("hdSdt").value.trim(), diaChi: $("hdDc").value.trim() }, ds = docDongHD().filter(d => d.sl > 0);
+  if (khach.ten.length < 2) return $("lLoi").textContent = "Ghi họ tên khách.";
+  if (!/^(0|\+?84)\d{9}$/.test(khach.sdt.replace(/[\s.\-]/g, ""))) return $("lLoi").textContent = "Số điện thoại chưa đúng (10 số).";
+  if (khach.diaChi.length < 5) return $("lLoi").textContent = "Ghi địa chỉ khách.";
+  if (!ds.length) return $("lLoi").textContent = "Nhập số m² cho loại phim.";
+  const n = $("lNut"); n.disabled = true; n.textContent = "Đang cấp số, tạo hợp đồng…"; $("lLoi").textContent = "";
+  goi("taoHopDongNhaKinh", { coSo: COSO, khach, dong: ds, ngay: $("hdNgay").value, diaDiem: $("hdNoi").value.trim(), lenh: LENH.lenh }).then(r => {
+    capNhat(r.v); $("oLenh").value = ""; LENH = null; KQHD = r;
+    $("hopForm").innerHTML = `<h2><span>✅ Đã tạo hợp đồng</span><button class="x" onclick="dong('lopForm')">×</button></h2>
+      <div class="ketQua">Hợp đồng dán phim nhà kính<div class="soLon">${esc(r.v.soHieu)}</div>
+        <div style="color:var(--mo);font-size:14px;margin-bottom:12px">${esc(r.khach.ten)} · <b>${tienHD(r.tong)}đ</b> · đã vào sổ, tình trạng <b>Nháp</b> (khách ký xong tự chuyển «Đã ký»)</div>
+        <div class="cacNut"><button class="nut chinh" onclick="guiHD()">📤 Gửi cho khách ký</button><button class="nut" onclick="zaloHD()">💬 Mở Zalo khách</button></div>
+        <div class="cacNut"><a class="nut" style="text-decoration:none;color:inherit" target="_blank" href="${esc(r.link)}">👁 Xem / Lưu PDF</a><button class="nut" onclick="chepLinkHD()">📋 Chép link</button></div>
+      </div>
+      <div style="font-size:14px;line-height:1.6;margin-top:12px;background:#f8fafc;border-radius:10px;padding:10px 12px">
+        Gửi link cho khách (Zalo/tin nhắn). Khách mở trên điện thoại, đọc, ký bằng ngón tay. Ký xong bản PDF tự lưu vào Drive và vào sổ.<br>
+        Xem khách đã mở/đã ký chưa: ERP → <b>Hợp đồng điện tử</b>.
+      </div>
+      <div class="cacNut" style="margin-top:12px"><button class="nut" onclick="dong('lopForm');xem('${r.v.id}')">Xem trong sổ</button></div>`;
+  }).catch(e => { $("lLoi").textContent = e.message; n.disabled = false; n.textContent = "Cấp số & tạo hợp đồng"; });
+}
+let KQHD = null;
+const loiNhanHD = r => `AMIKA gửi anh/chị ${r.khach.ten} hợp đồng dán phim cách nhiệt nhà kính số ${r.v.soHieu} (tạm tính ${tienHD(r.tong)}đ). Anh/chị mở link, đọc và ký ngay trên điện thoại giúp em: `;
+function guiHD() {
+  const r = KQHD; if (!r) return;
+  if (navigator.share) navigator.share({ title: "Hợp đồng " + r.v.soHieu, text: loiNhanHD(r), url: r.link }).catch(() => {});
+  else chepLinkHD();
+}
+function chepLinkHD() { const r = KQHD; if (!r) return; const t = loiNhanHD(r) + r.link; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => bao("Đã chép lời nhắn + link – dán vào Zalo gửi khách"), () => prompt("Chép đoạn này gửi khách:", t)); }
+function zaloHD() { const r = KQHD; if (!r) return; chepLinkHD(); setTimeout(() => location.href = "https://zalo.me/" + r.khach.sdt.replace(/^\+?84/, "0"), 600); }
 function taoLenh() {
   const nguoi = $("lNguoi").value.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
   if (LENH.canNguoi && !nguoi.length) { $("lLoi").textContent = "Ghi họ tên người lao động."; return; }
@@ -711,6 +774,17 @@ function giaLap(fn, args) {
         luuDb(); ok(v); return; }
       if (fn === "huyVanBan") { const v = db.find(x => x.id === args[0]); v.tinhTrang = "Đã huỷ"; v.ghiChu += " | Huỷ: " + args[1]; luuDb(); ok(v); return; }
       if (fn === "taiTepLen") { const v = db.find(x => x.id === args[0]); v.tep.push({ id: "t" + Date.now(), ten: args[1], kb: Math.ceil(args[3].length * .75 / 1024), nguoi: toi.ten, email: toi.email }); luuDb(); ok(v); return; }
+      // Thử trên máy: hợp đồng nhà kính (giá giả như ERP)
+      const SPG = [{ ma: "5S", donGia: 190000 }, { ma: "SV20", donGia: 390000 }, { ma: "NV20", donGia: 650000 }];
+      if (fn === "phanTichLenh" && !args[2] && /h[ợo]p đ[ồo]ng/i.test(args[0]) && /nh[àa] k[íi]nh/i.test(args[0])) {
+        const l = args[0], ph = (l.match(/0d{9}/) || [""])[0], sp = SPG.filter(p => new RegExp("\b" + p.ma + "\b", "i").test(l));
+        ok({ hopDong: true, tenMau: "Hợp đồng dán phim cách nhiệt nhà kính (ký điện tử)", loai: "HDKT", soSap: "13/" + homNay().slice(0, 4) + "/HĐKT", ngay: homNay(),
+          khach: { ten: ((l.match(/khách(?: hàng)?s+([^,]+)/i) || [])[1] || "").trim(), sdt: ph, diaChi: ((l.match(/địa chỉs+([^,]+(?:,[^,]+)?)/i) || [])[1] || "").trim() },
+          dong: sp.map(p => ({ ma: p.ma, sl: Number(((l.match(new RegExp(p.ma + "\D*?(\d+(?:[.,]\d+)?)\s*m", "i")) || [])[1] || "0").replace(",", ".")) })), thieu: ph ? [] : ["số điện thoại"], sanPham: SPG, lenh: l }); return;
+      }
+      if (fn === "taoHopDongNhaKinh") { const yc = args[0], nam = homNay().slice(0, 4), tong = yc.dong.reduce((s, d) => s + d.sl * SPG.find(p => p.ma === d.ma).donGia, 0);
+        const v = { id: "T" + Date.now(), nam, loai: "HDKT", so: 13, coSo: "CS12", soHieu: "13/" + nam + "/HĐKT", ngay: yc.ngay || homNay(), trichYeu: "Hợp đồng dán phim cách nhiệt nhà kính", doiTac: yc.khach.ten, nguoiKy: "", phuTrach: toi.ten, soTien: tong, hetHan: "", tinhTrang: "Nháp", ghiChu: "Link ký: http://127.0.0.1:3487/hd/thu", tep: [], nguoiTao: toi.ten, emailTao: toi.email };
+        db.push(v); luuDb(); ok({ v, link: "http://127.0.0.1:3487/hd/thu", tong, tongChu: "", dong: [], khach: { ...yc.khach, sdt: yc.khach.sdt.replace(/D/g, "") } }); return; }
       if (fn === "phanTichLenh" || fn === "taoTuLenh") {
         const M = [["BB_KY_LUAT","BB","Biên bản họp xử lý kỷ luật lao động",1,1,/bi.n b.n.*k. lu.t|k. lu.t/i],["QD_KY_LUAT","QD","Quyết định xử lý kỷ luật lao động",1,1,/quy.t đ.nh.*k. lu.t/i],["QD_TANG_LUONG","QD","Quyết định điều chỉnh tăng lương",1,0,/t.ng l..ng/i],["GM","GM","Giấy mời họp",0,0,/gi.y m.i|m.i h.p/i],["BB","BB","Biên bản cuộc họp",0,0,/bi.n b.n/i],["TB","TB","Thông báo",0,0,/th.ng b.o/i],["CVDI","CVDI","Công văn",0,0,/c.ng v.n/i],["TTR","TTR","Tờ trình",0,0,/t. tr.nh/i],["QD","QD","Quyết định",0,0,/quy.t đ.nh/i]];
         const dsMau = M.map(m => ({ ma: m[0], ten: m[2], mat: !!m[3] }));
